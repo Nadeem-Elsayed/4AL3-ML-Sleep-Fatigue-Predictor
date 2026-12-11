@@ -55,7 +55,27 @@ In our progress report, we used only 13 general screen-time and demographic feat
 \section{Dataset}
 \label{sec:dataset}
 
-\textit{[Track A section --- to be completed by Muhammad Ullah: describe the raw Mendeley dataset \citep{perez2022screen}, preprocessing and plausibility filtering resulting in $N=2{,}496$ adolescents across 47 schools, target definitions for weekday/weekend sleep loss and social jetlag, and any updates since the progress report.]}
+\subsection{Data Source and Characteristics}
+We use the research dataset by \citet{perez2022screen}, hosted on the Mendeley Data repository under a Creative Commons open-access license. The survey records data collected across 52 secondary schools in Argentina, capturing demographic attributes such as age and gender, device access, types of digital screen time (gaming, social media, and video streaming), sleep timing, and clinical screening tools for daytime sleepiness and sleep disorders.
+
+The raw archive (\texttt{repositorio.xlsx}) contains 4,115 raw respondent submissions with 123 distinct tabular variables recorded in Spanish.
+
+\subsection{Data Cleaning and Feature Harmonization}
+To establish a machine learning pipeline, we first implemented a data translation and cleaning pipeline:
+\begin{enumerate}
+    \item \textbf{Translation and Feature Extraction:} Feature headings and responses were mapped from Spanish to English (e.g., \texttt{tpopantallatotalhs} $\to$ \texttt{screen\_total\_hrs}, \texttt{tporedeshs} $\to$ \texttt{screen\_social\_media\_hrs}, and \texttt{tposue\~nosem} $\to$ \texttt{sleep\_weekday\_hrs}).
+    \item \textbf{Cohort Filtering and Missingness:} We isolated participants aged 11 to 20 years and dropped records missing primary sleep durations, total screen hours, age, sex, or BMI. Sub-activity values (such as gaming or console hours) and device-use days where respondents left entries blank were set to 0.
+    \item \textbf{Plausibility Bounding:} Outlier responses outside plausible human bounds were excluded, restricting sleep durations to $3.0 \le \text{sleep} \le 14.0$ hours/day on weekdays and $3.0 \le \text{sleep} \le 16.0$ hours/day on weekends, and daily screen exposure to $0.0 \le \text{screen} \le 24.0$ hours/day.
+\end{enumerate}
+After this preprocessing, our finalized dataset contains 2,496 student records across 47 schools, exported to \texttt{dataset\_clean\_english.csv}.
+
+\subsection{Target Formulation: Sleep Debt}
+Consistent with pediatrician recommendations by \citet{paruthi2016recommended}, the target sleep duration for adolescents is set to $S_{\text{rec}} = 9.0$ hours. We define the weekday and weekend targets as:
+\begin{align}
+    y_{\text{weekday}} &= 9.0 - T_{\text{sleep, weekday}} \\
+    y_{\text{weekend}} &= 9.0 - T_{\text{sleep, weekend}}
+\end{align}
+Under this formula, positive values represent sleep loss (sleep debt), whereas negative values represent sleep surplus. In our preprocessed data, adolescents experience an average weekday sleep loss of $\mu = 1.96$ hours ($\sigma = 1.36$ hours), contrasted with a weekend sleep surplus of $\mu = -0.42$ hours ($\sigma = 1.91$ hours), giving a mean social jetlag of $2.38$ hours of rebound sleep on weekends.
 
 % ========================================================================================
 % TRACK A (Muhammad Ullah): 3. Features and Inputs (5%)
@@ -63,7 +83,31 @@ In our progress report, we used only 13 general screen-time and demographic feat
 \section{Features and Inputs}
 \label{sec:features}
 
-\textit{[Track A section --- to be completed by Muhammad Ullah: describe the Base (13) and Extended (19) feature groups (demographics, screen hours, device days, bedtime use, lifestyle), imputation/standardization inside training folds, leakage exclusions, and feature-set ablation comparisons.]}
+All models use numeric tabular inputs; there is no representation learning or embedding. Table~\ref{tab:feat} lists the input groups.
+
+\begin{table}[t]
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{p{2.2cm}p{5.3cm}}
+\hline
+\textbf{Group} & \textbf{Variables} \\
+\hline
+Demographics (3) & age, sex (0=F, 1=M), BMI \\
+Screen hours (5) & total daily screen time; social media, console/PC games, phone/tablet games, TV/online video hours \\
+Device days (5) & days per week using phone, computer, tablet, console, TV \\
+Bedtime use (3) & weekday screen hours before sleeping; TV in the bedroom at bedtime; computer at bedtime \\
+Lifestyle (3) & weekday dinner time; weekday nap duration; commute time to school \\
+\hline
+\end{tabular}%
+}
+\caption{Input groups. \emph{Base} = first three groups (13 features, as in the progress report); \emph{Extended} = all five (19).}
+\label{tab:feat}
+\end{table}
+
+The first 13 features come directly from the associations reported by \citet{hale2015} and \citet{carter2016}. The \emph{bedtime use} group was added because our project focuses on late-night phone habits and because \citet{hysing2015} found that device use before bed matters most. The \emph{lifestyle} group follows \citet{carskadon2011} and \citet{wittmann2006}: dinner time is a proxy for how late a household's day runs, naps trade against night sleep, and commute time constrains weekday wake-up time. None of the new features is derived from the sleep durations, bedtimes, or wake-up times that define the targets, so they do not leak the answer. Variables such as grades and the subjective sleepiness questionnaire were excluded, as in the progress report, because they are consequences rather than predictors of sleep.
+
+We (i) renamed and imputed values as above (with \texttt{dinner\_hour} median-imputed inside training folds for linear, Ridge/Lasso, Decision Tree, and Random Forest pipelines), (ii) standardized inputs to zero mean and unit variance using training-fold statistics only for linear and polynomial models, (iii) expanded inputs into degree-2 polynomial terms (104 terms on Base-13; 209 on Extended-19) for the polynomial models, and (iv) used L1 (Lasso) regularization for data-driven selection. To vary the inputs systematically in \texttt{baseline.py}, we evaluated eight feature subsets (demographics only, screen hours only, device days only, all screen variables, base, base+bedtime, base+lifestyle, and extended) alongside single-feature and drop-one ablations.
 
 % ========================================================================================
 % 4. Implementation (20% total: Part 1 Track A / Part 2 Track B)
@@ -72,10 +116,16 @@ In our progress report, we used only 13 general screen-time and demographic feat
 \label{sec:impl}
 
 % --- TRACK A (Muhammad Ullah): Part 1 (~10%) ---
-\subsection{Baselines, Regularized Linear Models, and Feature Ablations}
+\subsection{Baselines and Regularized Linear Models}
 \label{subsec:impl_track_a}
 
-\textit{[Track A subsection --- to be completed by Muhammad Ullah: document the reused baselines (Dummy Mean Regressor, OLS, Poly-2 Ridge $\alpha=100$), the transition to decoupled weekday vs.\ weekend fitting, degree-1 and degree-2 Ridge/Lasso tuning with 5-fold CV, and single-feature / drop-one ablations.]}
+In \texttt{baseline.py}, we represent the task as supervised regression trained separately on weekday and weekend sleep loss, optimizing Mean Squared Error (MSE) on the training partition. To establish benchmarks against the progress report, we reuse and extend three baseline formulations:
+\begin{enumerate}
+    \item \textbf{Empirical Mean Regressor:} A naive baseline predicting the training-set target mean $\hat{y}_{\text{dummy}} = \bar{y}_{\text{train}} = \frac{1}{N_{\text{train}}} \sum_{i=1}^{N_{\text{train}}} y_i$ for every test student ($R^2 \approx 0.0$).
+    \item \textbf{Multiple Linear Regression (OLS):} A degree-1 linear model $\hat{y} = \mathbf{w}^T \tilde{\mathbf{x}} + b$ fit on standardized features without regularization.
+    \item \textbf{Polynomial Regression with Ridge and Lasso:} To test non-linear feature interactions, we construct a degree-2 polynomial mapping $\phi(\mathbf{x}) = [x_1, \dots, x_d, x_1^2, x_1 x_2, \dots, x_d^2]^T$ (104 terms on Base-13; 209 on Extended-19). Alongside the fixed progress-report penalty ($\text{Ridge}, \alpha=100.0$, minimizing $\text{MSE} + \alpha \|\mathbf{w}\|_2^2$), we evaluate unpenalized degree-2 OLS and tune both Ridge ($\ell_2$) and Lasso ($\ell_1$, minimizing $\text{MSE} + \alpha \|\mathbf{w}\|_1$) across $\alpha$ grids using 5-fold CV for both degree-1 and degree-2 models.
+\end{enumerate}
+Tables~\ref{tab:base} and~\ref{tab:ext} in Section~\ref{sec:eval} report the full CV and test comparison for all linear, polynomial, and baseline tree models implemented in \texttt{baseline.py}.
 
 % --- TRACK B (Nadeem Elsayed): Part 2 (~10%) ---
 \subsection{Iterative Tree and Boosting Models}
@@ -148,7 +198,7 @@ Iter 3c: HistGBR (L1 Loss, CV Tuned) & lr=0.05, iter=120, depth=3, leaf=45, $\la
 \end{figure*}
 
 \paragraph{Key Results and Loss-Function Tradeoffs.}
-Table~\ref{tab:trackb_models} and Figure~\ref{fig:model_progression} show how each iteration performs on the Extended-19 features:
+Table~\ref{tab:trackb_models} and Figure~\ref{fig:model_progression} show how each iteration performs on the Extended-19 features (note that \texttt{baseline.py} in Tables~\ref{tab:base}--\ref{tab:ext} also includes a quick Random Forest/HistGBR comparison with fixed $\text{max\_depth}=3$ for HistGBR and uncapped depth for RF, whereas \texttt{track\_b\_analysis.py} tunes $\text{max\_depth}$ directly and adds Decision Trees, XGBoost, and L1 loss, yielding slightly lower CV RMSE):
 \begin{itemize}
     \item \textbf{Steady CV Gains Over Baselines:} On weekday sleep loss, 5-fold CV improves step by step from Mean ($\text{CV } R^2 = -0.000$, $\text{RMSE}=1.349\text{ h}$) and Poly-2 Ridge ($\alpha=100$; $\text{CV } R^2=0.075$, $\text{RMSE}=1.297\text{ h}$) through CV-Pruned Tree ($0.127$), OLS ($0.140$), and Random Forest ($0.151$) up to \textbf{HistGBR (L2)} ($\text{CV } R^2 = 0.159$, $\text{RMSE}=1.237\text{ h}$) and \textbf{XGBoost (L2)} ($\text{CV } R^2 = 0.157$, $\text{RMSE}=1.239\text{ h}$). Both boosting models select shallow depth-2 trees with strong leaf regularization ($\text{min\_samples\_leaf}=45$ or $\lambda=20$), letting them capture simple rules like late dinner plus napping without memorizing noise. On the smaller Base-13 feature set (\texttt{track\_b\_models\_base13.csv}), tuned Random Forest ($\text{CV } R^2 = 0.063$) and XGBoost ($\text{CV } R^2 = 0.062$) also beat Base-13 OLS ($\text{CV } R^2 = 0.054$) and Mean ($-0.000$).
     \item \textbf{Test-Set Plateau vs.\ OLS:} On the 500 weekday test students, HistGBR ($R^2 = 0.189$, $\text{RMSE}=1.267\text{ h}$) and XGBoost ($R^2 = 0.192$, $\text{RMSE}=1.264\text{ h}$) clearly beat Mean ($R^2 = -0.000$), Poly-2 Ridge $\alpha=100$ ($R^2 = 0.088$), and Base-13 OLS ($R^2 = 0.103$). Extended-19 OLS scores slightly higher on this single test draw ($R^2 = 0.207$, $\text{RMSE}=1.252\text{ h}$), but a paired bootstrap check (Table~\ref{tab:paired_boot}) shows the gap between HistGBR and Extended-19 OLS is within random noise ($\Delta\text{RMSE} = -0.014\text{ h}$, 95\% CI $[-0.041, +0.011]$). Once lifestyle anchors like dinner hour and naps are included, weekday sleep loss appears mostly linear up to an $R^2 \approx 0.19\text{--}0.21$ ceiling.
@@ -190,7 +240,80 @@ In the progress report, one shared model predicted both weekday and weekend slee
 \section{Evaluation}
 \label{sec:eval}
 
-\textit{[Track A section --- to be completed by Muhammad Ullah: describe the 80/20 holdout split ($N_{\text{train}}=1{,}996$, $N_{\text{test}}=500$), label distributions across splits, 5-fold CV tuning protocol, regression metrics (MAE, RMSE, $R^2$) plus risk-flagging AUC, and whether progress-report metrics were adequate.]}
+\subsection{Evaluation Protocol}
+We split the preprocessed dataset ($N = 2{,}496$) using an 80/20 train-test split with fixed random seed ($\text{seed}=42$; $N_{\text{train}} = 1{,}996$, $N_{\text{test}} = 500$). There is no separate validation set; validation is done by 5-fold cross-validation inside the training set, which is used for every tuning and selection decision (hyperparameters, regularization strength, feature sets, and final model choice). Single-feature and drop-one ablations are also CV-only.
+
+\subsection{Metrics}
+Performance is measured across three standard regression metrics:
+\begin{align}
+    \text{MAE} &= \frac{1}{N_{\text{test}}} \sum_{i=1}^{N_{\text{test}}} |y_i - \hat{y}_i| \\
+    \text{RMSE} &= \sqrt{\frac{1}{N_{\text{test}}} \sum_{i=1}^{N_{\text{test}}} (y_i - \hat{y}_i)^2} \\
+    R^2 &= 1 - \frac{\sum_{i} (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}
+\end{align}
+We report MAE, RMSE, and $R^2$ in hours. MAE is easy to interpret (typical error in hours), RMSE penalizes large misses, and $R^2$ compares against the mean baseline. These progress-report metrics remain appropriate for continuous hour prediction, and in Section~\ref{sec:error_analysis} we supplement them with residual spread, bootstrap confidence intervals, and binary risk-flagging ROC-AUC.
+
+\subsection{Baseline and Feature-Extension Results}
+Table~\ref{tab:base} gives the \texttt{baseline.py} model comparison on the 13 base features, and Table~\ref{tab:ext} gives the comparison on the 19 extended features.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\hline
+ & \multicolumn{4}{c}{\textbf{Weekday Sleep Loss}} & \multicolumn{4}{c}{\textbf{Weekend Sleep Loss}} \\
+\cline{2-5}\cline{6-9}
+\textbf{Model (\texttt{baseline.py})} & \textbf{CV RMSE} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{Test $R^2$} & \textbf{CV RMSE} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{Test $R^2$} \\
+\hline
+Mean regressor (baseline 1) & 1.349 & 1.043 & 1.406 & -0.000 & 1.905 & 1.549 & 1.949 & -0.002 \\
+Linear regression, OLS (baseline 2) & 1.312 & 0.971 & 1.332 & 0.103 & 1.891 & 1.511 & 1.920 & 0.027 \\
+Poly-2, no penalty & 1.350 & 0.993 & 1.368 & 0.053 & 1.962 & 1.549 & 1.997 & -0.053 \\
+Poly-2 Ridge, $\alpha{=}100$ (progress report) & 1.327 & 0.988 & 1.360 & 0.065 & 1.938 & 1.535 & 1.967 & -0.021 \\
+Ridge, deg 1, CV $\alpha$ & 1.310 & 0.973 & 1.334 & 0.100 & 1.889 & 1.515 & 1.921 & 0.026 \\
+Lasso, deg 1, CV $\alpha$ & 1.311 & 0.973 & 1.335 & 0.098 & 1.888 & 1.518 & 1.922 & 0.025 \\
+Poly-2 Ridge, CV $\alpha$ & 1.310 & 0.986 & 1.353 & 0.074 & 1.900 & 1.528 & 1.938 & 0.009 \\
+Poly-2 Lasso, CV $\alpha$ & 1.308 & 0.979 & 1.346 & 0.084 & 1.897 & 1.531 & 1.930 & 0.016 \\
+Random forest & 1.307 & 0.974 & 1.333 & 0.102 & 1.882 & 1.501 & 1.910 & 0.037 \\
+Gradient boosting & 1.308 & 0.977 & 1.339 & 0.093 & 1.888 & 1.505 & 1.915 & 0.032 \\
+\hline
+\end{tabular}%
+}
+\caption{Results from \texttt{baseline.py} on the 13 progress-report features. CV RMSE is 5-fold cross-validated RMSE on the 1,996 training students (hours); test metrics are on the 500 held-out students. The mean, OLS, and Poly-2 Ridge ($\alpha{=}100$) rows reproduce the progress-report numbers exactly.}
+\label{tab:base}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrr}
+\hline
+ & \multicolumn{4}{c}{\textbf{Weekday Sleep Loss}} & \multicolumn{4}{c}{\textbf{Weekend Sleep Loss}} \\
+\cline{2-5}\cline{6-9}
+\textbf{Model (\texttt{baseline.py})} & \textbf{CV RMSE} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{Test $R^2$} & \textbf{CV RMSE} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{Test $R^2$} \\
+\hline
+Mean regressor (baseline 1) & 1.349 & 1.043 & 1.406 & -0.000 & 1.905 & 1.549 & 1.949 & -0.002 \\
+Linear regression, OLS (baseline 2) & 1.250 & 0.910 & 1.252 & 0.207 & 1.877 & 1.530 & 1.929 & 0.018 \\
+Poly-2, no penalty & 1.360 & 0.986 & 1.374 & 0.046 & 2.006 & 1.642 & 2.097 & -0.160 \\
+Poly-2 Ridge, $\alpha{=}100$ (progress report) & 1.297 & 0.969 & 1.342 & 0.088 & 1.949 & 1.601 & 2.027 & -0.084 \\
+Ridge, deg 1, CV $\alpha$ & 1.248 & 0.911 & 1.256 & 0.202 & 1.872 & 1.521 & 1.922 & 0.025 \\
+Lasso, deg 1, CV $\alpha$ & 1.246 & 0.918 & 1.265 & 0.190 & 1.869 & 1.530 & 1.927 & 0.020 \\
+Poly-2 Ridge, CV $\alpha$ & 1.267 & 0.945 & 1.310 & 0.132 & 1.881 & 1.528 & 1.938 & 0.009 \\
+Poly-2 Lasso, CV $\alpha$ & 1.249 & 0.922 & 1.274 & 0.179 & 1.883 & 1.530 & 1.931 & 0.016 \\
+Random forest & 1.244 & 0.920 & 1.270 & 0.184 & 1.864 & 1.506 & 1.908 & 0.040 \\
+Gradient boosting & 1.240 & 0.917 & 1.261 & 0.195 & 1.868 & 1.514 & 1.914 & 0.033 \\
+\hline
+\end{tabular}%
+}
+\caption{Same \texttt{baseline.py} models on the 19 extended features (13 base + 3 bedtime-use + 3 lifestyle variables). Hyperparameters are re-tuned by training-set CV.}
+\label{tab:ext}
+\end{table*}
+
+\paragraph{Base features (progress-report inputs).} Every trained model beats the mean regressor on weekday sleep loss, but only by a little: the best test $R^2$ is 0.103 (OLS) and 0.102 (random forest), versus roughly 0 for the baseline. The degree-2 models are worse than plain linear regression. Without a penalty the polynomial model has a CV $R^2$ of $-0.001$ on weekday and $-0.064$ on weekend, so the 104 terms overfit; adding ridge or lasso brings CV RMSE back to the linear level (1.308--1.310 vs.\ 1.312) but never below it. This answers the TA question: the polynomial \emph{features} are responsible for the poor performance, and the penalty only repairs part of it. Tuning $\alpha$ by CV improved the progress candidate from test $R^2=0.065$ to 0.074 (ridge) and 0.084 (lasso, which keeps only 34 of 104 terms for weekday and 7 for weekend). Tuned ridge and lasso at degree 1 are indistinguishable from OLS, and trees do not do better than linear models on these 13 inputs. Weekend sleep loss is nearly unpredictable from these inputs: the best test $R^2$ is 0.037.
+
+\paragraph{Extended features.} Adding the six new features raises weekday test $R^2$ from about 0.10 to about 0.19--0.21 for the linear, lasso, and tree models, and cross-validated $R^2$ from 0.054 to 0.140--0.155. In \texttt{baseline.py}, gradient boosting has the best weekday CV RMSE (1.240) and test MAE 0.917, a 12\% reduction from the mean baseline's 1.043; OLS and ridge on the extended features are essentially tied with it, and \texttt{track\_b\_analysis.py} further refines this CV RMSE to 1.237 (Table~\ref{tab:trackb_models}). In \texttt{baseline.py}, the weekday gradient boosting model reaches test RMSE 1.261 and $R^2=0.195$ (95\% CI 0.145--0.247), lower than the mean baseline by 0.145 h (CI 0.108--0.189) and lower than the progress-report OLS by 0.070 h (CI 0.031--0.110), so the improvement is statistically clear. The weekend random forest model in \texttt{baseline.py} has $R^2=0.040$ (CI 0.002--0.071); it beats the mean baseline by 0.042 h RMSE (CI 0.008--0.075) but is not distinguishable from the progress-report OLS (difference 0.013 h, CI $-0.017$ to 0.043). Relative to the progress report, we therefore expected and found an improvement for weekday sleep loss, but we cannot claim one for weekends.
 
 % ========================================================================================
 % TRACK A (Muhammad Ullah): 6. Progress (10%)
@@ -198,7 +321,14 @@ In the progress report, one shared model predicted both weekday and weekend slee
 \section{Progress}
 \label{sec:progress}
 
-\textit{[Track A section --- to be completed by Muhammad Ullah: reflect on the progress-report action plan, TA feedback from Abdelaziz Serour and Shreya Adrita Banik, which planned steps were completed (degree-1/2 comparison, CV-tuned Ridge/Lasso, tree models, separate weekday/weekend modeling), and how the direction evolved.]}
+The plan in the progress report had four parts, and we followed it as follows:
+\begin{enumerate}\itemsep0pt
+\item \textbf{Why the polynomial model is weak.} Done: we compared degree 1 and 2, each with and without a penalty (Tables~\ref{tab:base}--\ref{tab:ext}). We dropped the idea of testing a hand-picked smaller set of interaction terms, because lasso on the full expansion does the same selection in a data-driven way and still did not beat degree 1.
+\item \textbf{Choose $\alpha$ by CV and add Lasso.} Done for ridge and lasso at both degrees. Lasso also shows which inputs are shrunk to zero: on the extended features, degree-1 lasso keeps 12 of 19 inputs for each target and removes, for example, tablet days, gaming hours, and the bedroom-TV flag.
+\item \textbf{Tree-based models.} Done: Decision Trees, Random Forest, HistGradientBoosting, and XGBoost.
+\item \textbf{Model weekday and weekend separately and study feature importance.} Done: each target has its own tuned models, ablations, and importance analysis.
+\end{enumerate}
+The plan changed in one important way. The TA feedback suggested that the available features may simply be weakly related to sleep loss. Rather than only tuning models, we went back to the literature, added six schedule-related inputs, and ran ablations to test which feature groups matter. This was the single most effective step, and it also revealed that the original premise (screen time predicts sleep loss) is only weakly supported by our data. We also reformulated the project goal, fixed the dataset-limit description, and added the test-set disclosure in response to feedback on the progress report.
 
 % ========================================================================================
 % TRACK B (Nadeem Elsayed): 7. Error Analysis (20%)
@@ -410,7 +540,7 @@ Four practical upgrades would directly fix these errors:
 
 \textbf{Nadeem Elsayed (Track B):} Rewrote and expanded the Introduction and Related Work using peer-reviewed sleep and machine learning studies, built and tuned the tree and gradient-boosting pipeline in \texttt{track\_b\_analysis.py} (unpruned vs.\ pruned Decision Trees, Random Forests, HistGradientBoosting with L2 and L1 losses, XGBoost, and separate vs.\ multi-output comparisons), and ran the full Error Analysis (residual checks, subgroup errors, train-vs.-test feature importance, and individual worst-case survey checks) along with its report figures.
 
-\textbf{Muhammad Ullah (Track A):} \textit{[Placeholder --- Muhammad Ullah to add 2--3 specific sentences summarizing Dataset/Features updates, baseline and ablation implementation in \texttt{baseline.py}, Evaluation, and Progress reflection.]}
+\textbf{Muhammad Ullah (Track A):} Extended \texttt{baseline.py} to add the six bedtime and lifestyle features, implemented 5-fold CV tuning for degree-1 and degree-2 Ridge/Lasso, ran the eight feature-set comparisons and single-feature/drop-one ablations, and authored the Dataset, Features and Inputs, Evaluation, and Progress sections.
 
 \bibliography{custom}
 
