@@ -12,6 +12,7 @@
 \citation{simon2024}
 \citation{sleep2024abstract}
 \citation{som2024}
+\providecommand \oddpage@label [2]{}
 \@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
 \newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {2}Related Work}{1}{section.2}\protected@file@percent }
@@ -21,35 +22,53 @@
 \citation{carter2016}
 \citation{perez2022screen}
 \citation{paruthi2016recommended}
+\citation{hale2015}
+\citation{carter2016}
+\citation{hysing2015}
+\citation{carskadon2011}
+\citation{wittmann2006}
 \@writefile{toc}{\contentsline {section}{\numberline {3}Dataset and Preprocessing}{2}{section.3}\protected@file@percent }
 \newlabel{sec:dataset}{{3}{2}{Dataset and Preprocessing}{section.3}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Data Source and Characteristics}{2}{subsection.3.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Data Cleaning and Feature Harmonization}{2}{subsection.3.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Target Formulation: Sleep Debt}{2}{subsection.3.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Features}{2}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Features and Inputs}{2}{section.4}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Input groups. \emph  {Base} = first three groups (13 features, as in the progress report); \emph  {Extended} = all five (19).}}{3}{table.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{tab:feat}{{1}{3}{Input groups. \emph {Base} = first three groups (13 features, as in the progress report); \emph {Extended} = all five (19)}{table.caption.1}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {5}Model Implementation}{3}{section.5}\protected@file@percent }
 \newlabel{sec:impl}{{5}{3}{Model Implementation}{section.5}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Baseline 1: Empirical Mean Regressor}{3}{subsection.5.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Baseline 2: Multiple Linear Regression (OLS)}{3}{subsection.5.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Candidate Model: Polynomial Regression with Ridge Regularization}{3}{subsection.5.3}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {6}Results and Evaluation}{3}{section.6}\protected@file@percent }
-\newlabel{sec:results}{{6}{3}{Results and Evaluation}{section.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Evaluation}{3}{section.6}\protected@file@percent }
+\newlabel{sec:results}{{6}{3}{Evaluation}{section.6}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Evaluation Protocol}{3}{subsection.6.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Preliminary quantitative performance across 500 held-out test adolescents. Metrics report Mean Absolute Error (MAE in hours), Root Mean Squared Error (RMSE in hours), and Coefficient of Determination ($R^2$).}}{4}{table.caption.2}\protected@file@percent }
+\newlabel{tab:results}{{2}{4}{Preliminary quantitative performance across 500 held-out test adolescents. Metrics report Mean Absolute Error (MAE in hours), Root Mean Squared Error (RMSE in hours), and Coefficient of Determination ($R^2$)}{table.caption.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Metrics}{4}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.3}Results}{4}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Base features (progress-report inputs).}{4}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Extended features.}{4}{section*.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Progress}{4}{section.7}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Results on the 13 progress-report features. CV RMSE is 5-fold cross-validated RMSE on the 1,996 training students (hours); test metrics are on the 500 held-out students. The mean, OLS and Poly-2 Ridge ($\alpha {=}100$) rows reproduce the progress-report numbers exactly.}}{5}{table.caption.3}\protected@file@percent }
+\newlabel{tab:base}{{3}{5}{Results on the 13 progress-report features. CV RMSE is 5-fold cross-validated RMSE on the 1,996 training students (hours); test metrics are on the 500 held-out students. The mean, OLS and Poly-2 Ridge ($\alpha {=}100$) rows reproduce the progress-report numbers exactly}{table.caption.3}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Same models on the 19 extended features (13 base + 3 bedtime-use + 3 lifestyle variables). Hyper-parameters are re-tuned by training-set CV.}}{5}{table.caption.4}\protected@file@percent }
+\newlabel{tab:ext}{{4}{5}{Same models on the 19 extended features (13 base + 3 bedtime-use + 3 lifestyle variables). Hyper-parameters are re-tuned by training-set CV}{table.caption.4}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Feedback and Plans}{5}{section.8}\protected@file@percent }
 \bibdata{custom}
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Preliminary quantitative performance across 500 held-out test adolescents. Metrics report Mean Absolute Error (MAE in hours), Root Mean Squared Error (RMSE in hours), and Coefficient of Determination ($R^2$).}}{4}{table.caption.1}\protected@file@percent }
-\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
-\newlabel{tab:results}{{1}{4}{Preliminary quantitative performance across 500 held-out test adolescents. Metrics report Mean Absolute Error (MAE in hours), Root Mean Squared Error (RMSE in hours), and Coefficient of Determination ($R^2$)}{table.caption.1}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Preliminary Findings}{4}{subsection.6.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {7}Feedback and Plans}{4}{section.7}\protected@file@percent }
 \bibcite{alam2023}{{1}{2023}{{Alam et~al.}}{{Alam, Alshakhsi, Al-Thani, and Ali}}}
-\bibcite{carter2016}{{2}{2016}{{Carter et~al.}}{{Carter, Rees, Hale, Bhattacharjee, and Paradkar}}}
-\bibcite{cbc2026}{{3}{2026}{{CBC News}}{{}}}
-\bibcite{hale2015}{{4}{2015}{{Hale and Guan}}{{}}}
-\bibcite{sleep2024abstract}{{5}{}{{Machine Learning Approach}}{{}}}
-\bibcite{newswise2026}{{6}{2026}{{Newswise}}{{}}}
-\bibcite{paruthi2016recommended}{{7}{2016}{{Paruthi et~al.}}{{Paruthi, Brooks, D'Ambrosio, Hall, Kotagal, Lloyd, Malow, Maski, Nichols, Quan et~al.}}}
-\bibcite{perez2022screen}{{8}{2022}{{Perez-Lloret and Perez-Chada}}{{}}}
-\bibcite{shah2024effects}{{9}{2024}{{Shah et~al.}}{{}}}
-\bibcite{simon2024}{{10}{2024}{{Simon et~al.}}{{Simon, Terhorst, Cohrdes, Pryss, Steinmetz et~al.}}}
-\bibcite{som2024}{{11}{n.d.}{{SOM-12211285}}{{}}}
-\gdef \@abspage@last{5}
+\bibcite{carskadon2011}{{2}{2011}{{Carskadon}}{{}}}
+\bibcite{carter2016}{{3}{2016}{{Carter et~al.}}{{Carter, Rees, Hale, Bhattacharjee, and Paradkar}}}
+\bibcite{cbc2026}{{4}{2026}{{CBC News}}{{}}}
+\bibcite{hale2015}{{5}{2015}{{Hale and Guan}}{{}}}
+\bibcite{hysing2015}{{6}{2015}{{Hysing et~al.}}{{Hysing, Pallesen, Stormark, Jakobsen, Lundervold, and Sivertsen}}}
+\bibcite{sleep2024abstract}{{7}{}{{Machine Learning Approach}}{{}}}
+\bibcite{newswise2026}{{8}{2026}{{Newswise}}{{}}}
+\bibcite{paruthi2016recommended}{{9}{2016}{{Paruthi et~al.}}{{Paruthi, Brooks, D'Ambrosio, Hall, Kotagal, Lloyd, Malow, Maski, Nichols, Quan et~al.}}}
+\bibcite{perez2022screen}{{10}{2022}{{Perez-Lloret and Perez-Chada}}{{}}}
+\bibcite{shah2024effects}{{11}{2024}{{Shah et~al.}}{{}}}
+\bibcite{simon2024}{{12}{2024}{{Simon et~al.}}{{Simon, Terhorst, Cohrdes, Pryss, Steinmetz et~al.}}}
+\bibcite{som2024}{{13}{n.d.}{{SOM-12211285}}{{}}}
+\bibcite{wittmann2006}{{14}{2006}{{Wittmann et~al.}}{{Wittmann, Dinich, Merrow, and Roenneberg}}}
+\gdef \@abspage@last{6}

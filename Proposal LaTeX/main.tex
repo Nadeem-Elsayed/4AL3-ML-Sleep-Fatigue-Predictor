@@ -16,6 +16,9 @@
 \usepackage{microtype}
 \usepackage{inconsolata}
 \usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{adjustbox}
 
 \title{Group 90 Progress Report:\\Sleep Debt and Screen Time: Late Night Phone Habits}
 
@@ -62,9 +65,9 @@ To establish a machine learning pipeline, we first implemented a data translatio
 \begin{enumerate}
     \item \textbf{Translation and Feature Extraction:} All feature headings and the responses were mapped from Spanish to English (ex: tpopantallatotalhs -> screen\_total\_hrs, tporedeshs -> screen\_social\_media\_hrs, andtposueñosem -> sleep\_weekday\_hrs).
     \item \textbf{Cohort Filtering and Missingness:} We isolated the participants from 11 to 20 years. Records with missing values for primary sleep durations or total screen hours were eliminated. Sub-activity values (such as gaming or console hours) where respondents indicated no use were set to 0 hours.
-    \item \textbf{Clinical Plausibility Bounding:} Outlier responses that did not make physical sense for humans were excluded (restricting sleep durations to $3.0 \le \text{sleep} \le 16.0$ hours/day and daily screen exposure to $0.0 \le \text{screen} \le 24.0$ hours/day).
+    \item \textbf{Clinical Plausibility Bounding:} Outlier responses that did not make physical sense for humans were excluded (restricting sleep durations to $3.0 \le \text{sleep} \le 16.0$ hours/day on weekends, $3.0 \le \text{sleep} \le 14.0$ hours/day on weekdays, and daily screen exposure to $0.0 \le \text{screen} \le 24.0$ hours/day).
 \end{enumerate}
-After this preprocessing, our finalized dataset is composed of 2,496 student records, which have been exported to \./dataset\_clean\_english.csv.
+After this preprocessing, our finalized dataset is composed of 2,496 student records, which have been exported to \texttt{dataset\_clean\_english.csv}.
 
 \subsection{Target Formulation: Sleep Debt}
 Consistent with pediatrician recommendations made by \citet{paruthi2016recommended}, the target sleep duration for adolescents is set to $S_{\text{rec}} = 9.0$ hours. We define the target vector $\mathbf{y} = [y_{\text{weekday}}; y_{\text{weekend}}] \in \mathbb{R}^2$ as:
@@ -74,13 +77,26 @@ Consistent with pediatrician recommendations made by \citet{paruthi2016recommend
 \end{align}
 Under this formula, positive values represent severe sleep loss (sleep debt), whereas negative values represent sleep surplus. In our preprocessed data, adolescents experience an average weekday sleep loss of $\mu = 1.96$ hours ($\sigma = 1.36$ hours), contrasted with a weekend sleep surplus of $\mu = -0.42$ hours ($\sigma = 1.91$ hours), with a mean social jetlag of 2.38 hours of rebound sleep on weekends.
 
-\section{Features}
+\section{Features and Inputs}
 
-The model inputs are 13 numeric features selected from the 123 columns of the raw dataset: age, sex (coded 0 for female and 1 for male), body mass index (BMI), total daily screen time, daily hours spent on four screen activities (social media, video games, games on a phone or tablet, and TV or online video), and the number of days per week that each of five devices (cell phone, computer, tablet, game console and TV) is used. The two sleep durations are not inputs. They are used only to compute the targets, weekday and weekend sleep loss.
+All models use numeric tabular inputs; there is no representation learning or embedding. Table~\ref{tab:feat} lists the groups.
 
-Feature selection was performed manually. Variables unrelated to sleep and screen time (such as school performance and subjective fatigue responses) and variables that were hard to interpret or redundant were removed, so that the model is not crowded with parameters unlikely to affect the predicted outcome. Variables derived from the targets, such as social jetlag (weekend minus weekday sleep), were also excluded because they would leak the answer. Total screen time is correlated with the activity-level hours, since it includes them, and ridge regularization is used to handle this overlap.
+\begin{table}[t]\centering\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{5.0cm}}\toprule
+Group & Variables\\\midrule
+Demographics (3) & age, sex (0=F, 1=M), BMI\\
+Screen hours (5) & total daily screen time; social media, console/PC games, phone/tablet games, TV/online video hours\\
+Device days (5) & days per week using phone, computer, tablet, console, TV\\
+Bedtime use (3) & weekday screen hours before sleeping; TV in the bedroom at bedtime; computer at bedtime\\
+Lifestyle (3) & weekday dinner time; weekday nap duration; commute time to school\\\bottomrule
+\end{tabular}
+\caption{Input groups. \emph{Base} = first three groups (13 features, as in the progress report); \emph{Extended} = all five (19).}\label{tab:feat}
+\end{table}
 
-Feature engineering consisted of three steps. First, column names were translated and renamed. Second, missing activity-level hours and device-use days were filled with 0, interpreted as no use. Third, a degree-2 polynomial expansion was applied to the 13 inputs, producing 104 features: 13 linear terms, 13 squared terms and 78 pairwise interaction terms. This allows the model to capture non-linear effects and interactions, such as the combined effect of social media hours and phone use. The inputs are standardized (mean 0, standard deviation 1) before the expansion, using statistics from the training set only, so that the ridge penalty treats all terms equally. No embeddings or representation learning are used, and the model is not a neural network; the feature vectors are passed directly to scikit-learn regressors. Lasso regularization is planned as a data-driven form of feature selection, to identify which variables and interaction terms are unnecessary.
+The first 13 features come directly from the associations reported by \citet{hale2015} and \citet{carter2016}. The \emph{bedtime use} group was added because our project is about late-night phone habits and because \citet{hysing2015} found that device use before bed matters most. The \emph{lifestyle} group follows \citet{carskadon2011} and \citet{wittmann2006}: dinner time is a proxy for how late a household's day runs, naps trade against night sleep, and commute time constrains weekday wake-up time. None of the new features is derived from the sleep durations, bedtimes or wake-up times that define the targets, so they do not leak the answer. Variables such as grades and the subjective sleepiness questionnaire were excluded, as in the progress report, because they are consequences rather than predictors of sleep.
+ 
+
+We (i) renamed and imputed values as above, (ii) standardized all inputs to zero mean and unit variance using training-fold statistics only, (iii) expanded the 13 base inputs into 104 degree-2 polynomial terms for the polynomial models, and (iv) let L1 regularization perform data-driven selection. To vary the inputs systematically we ran eight feature sets (demographics only, screen hours only, device days only, all screen variables, base, base+bedtime, base+lifestyle, extended) and one-feature-at-a-time and drop-one ablations.
 
 \section{Model Implementation}
 \label{sec:impl}
@@ -134,23 +150,75 @@ Candidate: Polynomial Ridge (Deg 2, $\alpha=100$) & 0.988 & 1.360 & 0.065 & 1.53
 \label{tab:results}
 \end{table*}
 
-\section{Results and Evaluation}
+\section{Evaluation}
 \label{sec:results}
 
 \subsection{Evaluation Protocol}
-We split the preprocessed dataset N = 2,496 using an 80/20 train-test split with fixed random seed ($N_{\text{train}} = 1{,}996$, $N_{\text{test}} = 500$). Performance is measured across three standard regression metrics:
+We split the preprocessed dataset N = 2,496 using an 80/20 train-test split with fixed random seed ($N_{\text{train}} = 1{,}996$, $N_{\text{test}} = 500$).There is no separate validation set; validation is done by 5-fold CV inside the training set, which is used for every tuning and selection decision (hyper-parameters, regularization strength, feature sets, final model choice). The ablations are also CV-only.
+
+\subsection{Metrics}
+Performance is measured across three standard regression metrics:
 \begin{align}
     \text{MAE} &= \frac{1}{N_{\text{test}}} \sum_{i=1}^{N_{\text{test}}} |y_i - \hat{y}_i| \\
     \text{RMSE} &= \sqrt{\frac{1}{N_{\text{test}}} \sum_{i=1}^{N_{\text{test}}} (y_i - \hat{y}_i)^2} \\
     R^2 &= 1 - \frac{\sum_{i} (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}
 \end{align}
+We report MAE, RMSE and $R^2$ in hours. MAE is easy to interpret (typical error in hours), RMSE penalises large misses, and $R^2$ compares with the mean baseline.
 
-\subsection{Preliminary Findings}
-The test results are detailed in Table~\ref{tab:results}. Multiple Linear Regression achieves a Mean Absolute Error of 0.971 hours on weekday sleep loss (R\^2 = 0.103, RMSE = 1.332 hours), demonstrating that it's better than the baseline ($\text{MAE} = 1.043$ hours).
+\subsection{Results}
+Table~\ref{tab:base} gives the model comparison on the 13 base features, and Table~\ref{tab:ext} on the extended features.
 
-The degree-2 polynomial model with Ridge regularization ($\alpha = 100$) has a slightly higher test MAE ($0.988$ hours) than standard linear regression. This suggests that expanding to 104 quadratic and interaction features adds noise that outweighs non-linear gains when constrained to a linear regularizer. 
+\begin{table*}[t]\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{lrrrrrrrr}\toprule
+ & \multicolumn{4}{c}{Weekday sleep loss} & \multicolumn{4}{c}{Weekend sleep loss}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Model & CV RMSE & Test MAE & Test RMSE & Test $R^2$ & CV RMSE & Test MAE & Test RMSE & Test $R^2$\\\midrule
+Mean regressor (baseline 1) & 1.349 & 1.043 & 1.406 & -0.000 & 1.905 & 1.549 & 1.949 & -0.002\\
+Linear regression, OLS (baseline 2) & 1.312 & 0.971 & 1.332 & 0.103 & 1.891 & 1.511 & 1.920 & 0.027\\
+Poly-2, no penalty & 1.350 & 0.993 & 1.368 & 0.053 & 1.962 & 1.549 & 1.997 & -0.053\\
+Poly-2 Ridge, $\alpha{=}100$ (progress report) & 1.327 & 0.988 & 1.360 & 0.065 & 1.938 & 1.535 & 1.967 & -0.021\\
+Ridge, deg 1, CV $\alpha$ & 1.310 & 0.973 & 1.334 & 0.100 & 1.889 & 1.515 & 1.921 & 0.026\\
+Lasso, deg 1, CV $\alpha$ & 1.311 & 0.973 & 1.335 & 0.098 & 1.888 & 1.518 & 1.922 & 0.025\\
+Poly-2 Ridge, CV $\alpha$ & 1.310 & 0.986 & 1.353 & 0.074 & 1.900 & 1.528 & 1.938 & 0.009\\
+Poly-2 Lasso, CV $\alpha$ & 1.308 & 0.979 & 1.346 & 0.084 & 1.897 & 1.531 & 1.930 & 0.016\\
+Random forest & 1.307 & 0.974 & 1.333 & 0.102 & 1.882 & 1.501 & 1.910 & 0.037\\
+Gradient boosting & 1.308 & 0.977 & 1.339 & 0.093 & 1.888 & 1.505 & 1.915 & 0.032\\
+\bottomrule\end{tabular}\end{adjustbox}
+\caption{Results on the 13 progress-report features. CV RMSE is 5-fold cross-validated RMSE on the 1,996 training students (hours); test metrics are on the 500 held-out students. The mean, OLS and Poly-2 Ridge ($\alpha{=}100$) rows reproduce the progress-report numbers exactly.}\label{tab:base}
+\end{table*}
+\begin{table*}[t]\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{adjustbox}{max width=\linewidth}\begin{tabular}{lrrrrrrrr}\toprule
+ & \multicolumn{4}{c}{Weekday sleep loss} & \multicolumn{4}{c}{Weekend sleep loss}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Model & CV RMSE & Test MAE & Test RMSE & Test $R^2$ & CV RMSE & Test MAE & Test RMSE & Test $R^2$\\\midrule
+Mean regressor (baseline 1) & 1.349 & 1.043 & 1.406 & -0.000 & 1.905 & 1.549 & 1.949 & -0.002\\
+Linear regression, OLS (baseline 2) & 1.250 & 0.910 & 1.252 & 0.207 & 1.877 & 1.530 & 1.929 & 0.018\\
+Poly-2, no penalty & 1.360 & 0.986 & 1.374 & 0.046 & 2.006 & 1.642 & 2.097 & -0.160\\
+Poly-2 Ridge, $\alpha{=}100$ (progress report) & 1.297 & 0.969 & 1.342 & 0.088 & 1.949 & 1.601 & 2.027 & -0.084\\
+Ridge, deg 1, CV $\alpha$ & 1.248 & 0.911 & 1.256 & 0.202 & 1.872 & 1.521 & 1.922 & 0.025\\
+Lasso, deg 1, CV $\alpha$ & 1.246 & 0.918 & 1.265 & 0.190 & 1.869 & 1.530 & 1.927 & 0.020\\
+Poly-2 Ridge, CV $\alpha$ & 1.267 & 0.945 & 1.310 & 0.132 & 1.881 & 1.528 & 1.938 & 0.009\\
+Poly-2 Lasso, CV $\alpha$ & 1.249 & 0.922 & 1.274 & 0.179 & 1.883 & 1.530 & 1.931 & 0.016\\
+Random forest & 1.244 & 0.920 & 1.270 & 0.184 & 1.864 & 1.506 & 1.908 & 0.040\\
+Gradient boosting & 1.240 & 0.917 & 1.261 & 0.195 & 1.868 & 1.514 & 1.914 & 0.033\\
+\bottomrule\end{tabular}\end{adjustbox}
+\caption{Same models on the 19 extended features (13 base + 3 bedtime-use + 3 lifestyle variables). Hyper-parameters are re-tuned by training-set CV.}\label{tab:ext}
+\end{table*}
 
-Furthermore, all models showed lower predictive accuracy on weekend sleep loss ($R^2 \approx 0.027$) compared to weekday sleep loss ($R^2 \approx 0.103$). Weekend sleep schedules among teenagers show weirder behaviour and compensatory rebound sleeping, which is weakly correlated with isolated screen time.
+\paragraph{Base features (progress-report inputs).} Every trained model beats the mean regressor on weekday sleep loss, but only by a little: the best test $R^2$ is 0.103 (OLS) and 0.102 (random forest), versus roughly 0 for the baseline. The degree-2 models are worse than plain linear regression. Without a penalty the polynomial model has a CV $R^2$ of $-0.001$ on weekday and $-0.064$ on weekend, so the 104 terms overfit; adding ridge or lasso brings CV RMSE back to the linear level (1.308--1.310 vs.\ 1.312) but never below it. This answers the TA question: the polynomial \emph{features} are responsible for the poor performance, and the penalty only repairs part of it. Tuning $\alpha$ by CV improved the progress candidate from test $R^2=0.065$ to 0.074 (ridge) and 0.084 (lasso, which keeps only 34 of 104 terms for weekday and 7 for weekend). Tuned ridge and lasso at degree 1 are indistinguishable from OLS, and trees do not do better than linear models on these 13 inputs. Weekend sleep loss is nearly unpredictable from these inputs: the best test $R^2$ is 0.037.
+
+\paragraph{Extended features.} Adding the six new features raises weekday test $R^2$ from about 0.10 to about 0.19--0.21 for the linear, lasso and tree models, and cross-validated $R^2$ from 0.054 to 0.140--0.155. Gradient boosting has the best weekday CV RMSE (1.240) and test MAE 0.917, a 12\% reduction from the mean baseline's 1.043; OLS and ridge on the extended features are essentially tied with it. The final weekday model reaches test RMSE 1.261 and $R^2=0.195$ (95\% CI 0.145--0.247). Its RMSE is lower than the mean baseline by 0.145 h (CI 0.108--0.189) and lower than the progress-report OLS by 0.070 h (CI 0.031--0.110), so the improvement is statistically clear. The final weekend model (random forest) has $R^2=0.040$ (CI 0.002--0.071); it beats the mean baseline by 0.042 h RMSE (CI 0.008--0.075) but is not distinguishable from the progress-report OLS (difference 0.013 h, CI $-0.017$ to 0.043). Relative to the progress report, we therefore expected, and found, an improvement for weekday sleep loss, but we cannot claim one for weekends.
+
+\section{Progress}
+The plan in the progress report had four parts, and we followed it as follows.
+\begin{enumerate}\itemsep0pt
+\item \textbf{Why the polynomial model is weak.} Done: we compared degree 1 and 2, each with and without a penalty (Tables~\ref{tab:base}--\ref{tab:ext}). We dropped the idea of testing a hand-picked smaller set of interaction terms, because lasso on the full expansion does the same selection in a data-driven way and still did not beat degree 1.
+\item \textbf{Choose $\alpha$ by CV and add Lasso.} Done for ridge and lasso at both degrees. Lasso also shows which inputs are shrunk to zero: on the extended features, degree-1 lasso keeps 12 of 19 inputs for each target and removes, for example, tablet days, gaming hours and the bedroom-TV flag.
+\item \textbf{Tree-based models.} Done: random forest and gradient boosting.
+\item \textbf{Model weekday and weekend separately and study feature importance.} Done: each target has its own tuned models, ablations and importance analysis.
+\end{enumerate}
+The plan changed in one important way. The TA feedback suggested that the available features may simply be weakly related to sleep loss. Rather than only tuning models, we went back to the literature, added six schedule-related inputs, and ran ablations to test which feature groups matter. This was the single most effective step, and it also revealed that the original premise (screen time predicts sleep loss) is only weakly supported by our data. We also reformulated the project goal, fixed the dataset-limit description, and added the testset disclosure, in response to the marks on the progress report.
+
 
 \section{Feedback and Plans}
 

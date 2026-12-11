@@ -1,0 +1,120 @@
+{
+  "data": {
+    "n_raw": 4115,
+    "n_after_missing": 2806,
+    "n_clean": 2496,
+    "weekday_loss_mean": 1.9561498409081197,
+    "weekday_loss_std": 1.3606372370681175,
+    "weekend_loss_mean": -0.4202056608653848,
+    "weekend_loss_std": 1.912104656705469,
+    "jetlag_mean": 2.3763555017735043,
+    "frac_weekday_ge2": 0.44190705128205127,
+    "frac_weekday_ge1": 0.7892628205128205,
+    "frac_sex_male": 0.45592948717948717,
+    "n_schools": 47,
+    "n_dinner_missing": 150,
+    "frac_weekend_surplus_gt1": 0.40384615384615385,
+    "weekday_sleep_max": 13.99999989333333,
+    "weekend_sleep_max": 13.99999992
+  },
+  "split": {
+    "n_train": 1996,
+    "n_test": 500,
+    "train_wd_mean": 1.952212760641283,
+    "train_wd_std": 1.348985295021156,
+    "test_wd_mean": 1.9718666653333334,
+    "test_wd_std": 1.4074659676284031,
+    "train_we_mean": -0.4008851028456915,
+    "train_we_std": 1.902895765532563,
+    "test_we_mean": -0.49733332848000017,
+    "test_we_std": 1.9484544430275756
+  },
+  "final_selection": {
+    "sleep_loss_weekday": {
+      "model": "Gradient boosting",
+      "features": "Extended (19)"
+    },
+    "sleep_loss_weekend": {
+      "model": "Random forest",
+      "features": "Extended (19)"
+    }
+  },
+  "spread": {
+    "weekday": {
+      "pred_std": 0.49469497538495805,
+      "true_std": 1.4074659676284031,
+      "within_1h": 0.664,
+      "within_1h_mean_model": 0.592,
+      "resid_std": 1.2595547952970572
+    },
+    "weekend": {
+      "pred_std": 0.37099714579791193,
+      "true_std": 1.9484544430275756,
+      "within_1h": 0.404,
+      "within_1h_mean_model": 0.414,
+      "resid_std": 1.9073021657472338
+    }
+  },
+  "flag": {
+    ">=1h": {
+      "prevalence": 0.782,
+      "auc_final": 0.7301086369928906,
+      "auc_ols": 0.66465660855487
+    },
+    ">=2h": {
+      "prevalence": 0.456,
+      "auc_final": 0.7396397703818369,
+      "auc_ols": 0.6958688080495355
+    }
+  },
+  "poly_lasso": {
+    "weekday": {
+      "nonzero": 34,
+      "total": 104,
+      "alpha": 0.03
+    },
+    "weekend": {
+      "nonzero": 7,
+      "total": 104,
+      "alpha": 0.1
+    }
+  },
+  "school_diagnostic": {
+    "school_eta2_weekday": 0.12387469665720163,
+    "ridge_plus_school_test_R2_weekday": 0.23471800048323066,
+    "ridge_plus_school_cv_R2_weekday": 0.1610938524812059,
+    "school_eta2_weekend": 0.07633616113781383,
+    "ridge_plus_school_test_R2_weekend": 0.048140380955620454,
+    "ridge_plus_school_cv_R2_weekend": 0.058671251585518315
+  },
+  "bootstrap": [
+    {
+      "target": "weekday",
+      "model": "Gradient boosting",
+      "features": "Extended (19)",
+      "R2": 0.19913681112626624,
+      "R2_lo": 0.14722035974233555,
+      "R2_hi": 0.2545344253592113,
+      "dRMSE_vs_mean": 0.14825660637208488,
+      "dRMSE_vs_mean_lo": 0.10974933528543511,
+      "dRMSE_vs_mean_hi": 0.19254100502504382,
+      "dRMSE_vs_ols": 0.07332656702017795,
+      "dRMSE_vs_ols_lo": 0.03476943223314785,
+      "dRMSE_vs_ols_hi": 0.11394760746697451
+    },
+    {
+      "target": "weekend",
+      "model": "Random forest",
+      "features": "Extended (19)",
+      "R2": 0.03964675848363619,
+      "R2_lo": 0.0017405314538872286,
+      "R2_hi": 0.07131006421679291,
+      "dRMSE_vs_mean": 0.042069526807932064,
+      "dRMSE_vs_mean_lo": 0.008075160956708988,
+      "dRMSE_vs_mean_hi": 0.07498791096933112,
+      "dRMSE_vs_ols": 0.01282624246821657,
+      "dRMSE_vs_ols_lo": -0.01718311228485445,
+      "dRMSE_vs_ols_hi": 0.04309455901842604
+    }
+  ]
+}

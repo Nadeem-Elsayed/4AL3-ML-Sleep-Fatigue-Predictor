@@ -11,44 +11,44 @@ Reallocating 'singl_function' (item size: 4) to 100 items.
 Reallocating 'singl_function' (item size: 4) to 100 items.
 Reallocating 'wiz_functions' (item size: 4) to 6000 items.
 Database file #1: custom.bib
-You've used 11 entries,
+You've used 14 entries,
             3764 wiz_defined-function locations,
-            807 strings with 8378 characters,
-and the built_in function-call counts, 7445 in all, are:
-= -- 656
-> -- 354
-< -- 6
-+ -- 150
-- -- 109
-* -- 478
-:= -- 1166
-add.period$ -- 45
-call.type$ -- 11
-change.case$ -- 92
-chr.to.int$ -- 12
-cite$ -- 11
-duplicate$ -- 430
-empty$ -- 538
-format.name$ -- 134
-if$ -- 1611
+            828 strings with 8937 characters,
+and the built_in function-call counts, 9736 in all, are:
+= -- 852
+> -- 466
+< -- 7
++ -- 194
+- -- 142
+* -- 636
+:= -- 1501
+add.period$ -- 57
+call.type$ -- 14
+change.case$ -- 118
+chr.to.int$ -- 15
+cite$ -- 14
+duplicate$ -- 567
+empty$ -- 708
+format.name$ -- 174
+if$ -- 2103
 int.to.chr$ -- 1
 int.to.str$ -- 4
-missing$ -- 93
-newline$ -- 60
-num.names$ -- 40
-pop$ -- 225
+missing$ -- 125
+newline$ -- 75
+num.names$ -- 52
+pop$ -- 289
 preamble$ -- 1
-purify$ -- 80
+purify$ -- 103
 quote$ -- 0
-skip$ -- 392
+skip$ -- 508
 stack$ -- 0
-substring$ -- 244
-swap$ -- 216
+substring$ -- 348
+swap$ -- 296
 text.length$ -- 7
 text.prefix$ -- 0
 top$ -- 0
-type$ -- 99
+type$ -- 126
 warning$ -- 0
-while$ -- 38
+while$ -- 52
 width$ -- 0
-write$ -- 142
+write$ -- 181

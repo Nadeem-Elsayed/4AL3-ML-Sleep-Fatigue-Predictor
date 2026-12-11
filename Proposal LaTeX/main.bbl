@@ -1,4 +1,4 @@
-\begin{thebibliography}{11}
+\begin{thebibliography}{14}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Alam et~al.(2023)Alam, Alshakhsi, Al-Thani, and Ali}]{alam2023}
@@ -7,6 +7,11 @@ Aftab Alam, Sameha Alshakhsi, Dena Al-Thani, and Raian Ali. 2023.
   objectively recorded smartphone usage and personality traits in sleep
   quality}.
 \newblock \emph{PeerJ Computer Science}, 9:e1261.
+
+\bibitem[{Carskadon(2011)}]{carskadon2011}
+Mary~A. Carskadon. 2011.
+\newblock Sleep in adolescents: the perfect storm.
+\newblock \emph{Pediatric Clinics of North America}, 58(3):637--647.
 
 \bibitem[{Carter et~al.(2016)Carter, Rees, Hale, Bhattacharjee, and
   Paradkar}]{carter2016}
@@ -30,6 +35,14 @@ L.~Hale and S.~Guan. 2015.
   sleep among school-aged children and adolescents: A systematic literature
   review}.
 \newblock \emph{Sleep Medicine Reviews}, 21:50--58.
+
+\bibitem[{Hysing et~al.(2015)Hysing, Pallesen, Stormark, Jakobsen, Lundervold,
+  and Sivertsen}]{hysing2015}
+Mari Hysing, St{\aa}le Pallesen, Kjell~Morten Stormark, Reidar Jakobsen,
+  Anders~J. Lundervold, and B{\o}rge Sivertsen. 2015.
+\newblock Sleep and use of electronic devices in adolescence: results from a
+  large population-based study.
+\newblock \emph{BMJ Open}, 5(1):e006748.
 
 \bibitem[{Machine Learning Approach()}]{sleep2024abstract}
 Machine Learning Approach. 2024.
@@ -83,5 +96,11 @@ Laura Simon, Yannik Terhorst, Caroline Cohrdes, R{\"u}diger Pryss, Lisa
   {Sleep-health-digital-screen-exposure-risk-prediction}.
 \newblock GitHub repository.
 \newblock Accessed Oct. 8, 2026.
+
+\bibitem[{Wittmann et~al.(2006)Wittmann, Dinich, Merrow, and
+  Roenneberg}]{wittmann2006}
+Marc Wittmann, Jenny Dinich, Martha Merrow, and Till Roenneberg. 2006.
+\newblock Social jetlag: misalignment of biological and social time.
+\newblock \emph{Chronobiology International}, 23(1--2):497--509.
 
 \end{thebibliography}
