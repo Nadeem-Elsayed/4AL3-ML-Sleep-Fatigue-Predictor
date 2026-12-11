@@ -1,0 +1,417 @@
+\documentclass[11pt]{article}
+
+\usepackage[]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xurl}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+
+\title{Group 90 Final Project Report:\\Sleep Debt and Screen Time: Late Night Phone Habits}
+
+\author{
+  Nadeem Elsayed \and Muhammad Ullah \\
+  Department of Computing and Software \\
+  McMaster University \\
+  \texttt{\{elsayn3, ullahm7\}@mcmaster.ca}
+}
+
+\begin{document}
+\maketitle
+
+% ========================================================================================
+% TRACK B (Nadeem Elsayed): 1. Introduction & Related Work (10%)
+% ========================================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Smartphones and screens are a normal part of everyday teenage life for chatting, entertainment, and schoolwork. At the same time, many medical studies show that using screens late at night leads teenagers to go to bed later, sleep less, and feel more tired during the day \citep{cain2010,hale2015,perezchada2023}. Getting enough sleep is essential for memory, mood, focus, and physical health. Pediatric sleep guidelines recommend 8--10 hours of sleep per night for teens aged 13--18, so we use 9.0 hours as our target benchmark \citep{paruthi2016recommended}. A recent review of 29 studies also links ongoing sleep loss to higher risks of heart, metabolic, and mood problems \citep{shah2025effects}. Large U.S.\ surveys show a clear drop in teenage sleep hours over the same years that smartphones and social media became widespread \citep{twenge2017}.
+
+The goal of this project is to predict teenage \emph{sleep debt}---how many hours of sleep a student loses compared to the 9.0-hour benchmark---separately for school weekdays and weekends using survey data on screen time, device habits, bedtime screen use, age/sex/BMI, and daily routines \citep{perez2022screen,perezchada2023}. Predicting weekdays and weekends separately matters because teenagers live under two very different schedules. On school nights, teens naturally feel sleepy later at night, yet have to wake up early for class, cutting sleep short. On weekends, many try to catch up by sleeping in or stay out much later, creating a weekday-to-weekend swing often called \emph{social jetlag} \citep{wittmann2006,crowley2018}.
+
+Predicting exact hours of sleep loss from survey answers is challenging for three reasons. First, screen habits may interact with daily schedules in non-linear ways: watching screens during the day may have little impact, while late-night screen use, late dinners, or daytime naps can signal a shifted sleep schedule. Second, self-reported survey answers are noisy and rounded, and important school rules---such as whether a student attends morning or afternoon classes---are missing from the basic screen-time inputs. Third, previous studies show that phone and screen habits alone explain only part of why people sleep poorly \citep{simon2024}, so we must compare against simple baselines, tune models carefully with cross-validation, and inspect where our errors come from.
+
+\section{Related Work}
+\label{sec:related}
+
+Past sleep research consistently links screen use with poorer teen sleep. \citet{cain2010} reviewed 36 studies on school-aged youth and pointed to three main causes: screen time directly replaces sleep hours, interactive apps keep the mind alert, and bright screens at night delay the sleep hormone melatonin. Similarly, \citet{hale2015} reviewed 67 studies (ages 5--17) and found worse sleep in 90\% of cohorts, with phones and video games showing stronger effects than passive TV watching. In a meta-analysis of 125,198 children and teens (average age 14.5), \citet{carter2016} found that having or using a portable screen at bedtime more than doubled the odds of getting too little sleep ($\text{OR} = 2.17$). Looking closely at night-time habits, \citet{mireku2019night} studied 6,616 adolescents and found that using screens in a dark bedroom was tied to shorter sleep and lower well-being, while \citet{lund2021} confirmed across Western studies that pre-bedtime screen use consistently leads to later bedtimes and less weekday sleep.
+
+Our project uses the Argentine student survey published by \citet{perez2022screen} and analyzed by \citet{perezchada2023}. Across 52 secondary schools, \citet{perezchada2023} showed that recreational screen time---especially right before bed---was tied to shorter sleep, daytime tiredness, and worse grades. While their study mapped group-level trends across the whole sample, our project tests how accurately machine learning can predict individual students' sleep loss on unseen test data. Sleep biology also explains why weekdays and weekends differ so sharply: in the ``perfect storm'' model of teen sleep \citep{crowley2018}, puberty shifts teens' internal clocks later just as early school start times force early wake-ups, producing heavy weekday sleep debt and weekend catch-up sleep \citep{wittmann2006}.
+
+Recent machine learning studies on screen time and sleep also guide our modeling choices and set realistic expectations. Using real phone-usage logs from 269 people, \citet{alam2023} showed via regression that heavier phone use predicts later bedtimes and shorter sleep, while noting that self-reported screen surveys add extra noise compared to automatic phone logs. Meanwhile, \citet{simon2024} tested six classifiers---including Support Vector Machines, Random Forests, and XGBoost---to detect insomnia from phone usage and found low sensitivity (0.05--0.27), showing that screen logs alone miss many other causes of poor sleep. In teen survey data, \citet{ricketts2024} paired Lasso with Random Forests to rank habits tied to sleep duration; \citet{mamun2024} used Random Forests and gradient boosting to predict teenage daytime sleepiness; and \citet{zhang2024} found that XGBoost outperformed Decision Trees and SVMs ($\text{AUC}=0.872$) when daily lifestyle and mood factors were included alongside screen habits. Public projects such as \citet{som2024} also compare linear models against Random Forests, though they predict pass/fail sleep categories rather than exact hours of sleep loss.
+
+\paragraph{How Related Work Changed Our Plan.}
+In our progress report, we used only 13 general screen-time and demographic features inside a single degree-2 polynomial Ridge model ($\alpha=100$). That model actually scored worse than plain Ordinary Least Squares (OLS) on both weekdays ($R^2 = 0.065$ vs.\ $0.103$) and weekends ($R^2 = -0.021$ vs.\ $0.027$). Studies by \citet{carter2016}, \citet{mireku2019night}, and \citet{perezchada2023} showed that \emph{bedtime} screen use and daily schedule habits matter far more than rough daily screen totals. Because of this, we added six targeted features covering pre-bedtime screen use, bedroom screens, dinner hour, weekday naps, and school commute time. Guided by \citet{crowley2018}, \citet{breiman2001random}, \citet{chen2016xgboost}, \citet{mamun2024}, and \citet{zhang2024}, we also replaced our fixed polynomial model with cross-validated linear shrinkage, separate models for weekdays and weekends, and tree-based ensembles (pruned Decision Trees, Random Forests, and gradient boosting) built with \texttt{scikit-learn} \citep{scikit-learn} and \texttt{xgboost} \citep{chen2016xgboost}.
+
+% ========================================================================================
+% TRACK A (Muhammad Ullah): 2. Dataset (5%)
+% ========================================================================================
+\section{Dataset}
+\label{sec:dataset}
+
+\textit{[Track A section --- to be completed by Muhammad Ullah: describe the raw Mendeley dataset \citep{perez2022screen}, preprocessing and plausibility filtering resulting in $N=2{,}496$ adolescents across 47 schools, target definitions for weekday/weekend sleep loss and social jetlag, and any updates since the progress report.]}
+
+% ========================================================================================
+% TRACK A (Muhammad Ullah): 3. Features and Inputs (5%)
+% ========================================================================================
+\section{Features and Inputs}
+\label{sec:features}
+
+\textit{[Track A section --- to be completed by Muhammad Ullah: describe the Base (13) and Extended (19) feature groups (demographics, screen hours, device days, bedtime use, lifestyle), imputation/standardization inside training folds, leakage exclusions, and feature-set ablation comparisons.]}
+
+% ========================================================================================
+% 4. Implementation (20% total: Part 1 Track A / Part 2 Track B)
+% ========================================================================================
+\section{Implementation}
+\label{sec:impl}
+
+% --- TRACK A (Muhammad Ullah): Part 1 (~10%) ---
+\subsection{Baselines, Regularized Linear Models, and Feature Ablations}
+\label{subsec:impl_track_a}
+
+\textit{[Track A subsection --- to be completed by Muhammad Ullah: document the reused baselines (Dummy Mean Regressor, OLS, Poly-2 Ridge $\alpha=100$), the transition to decoupled weekday vs.\ weekend fitting, degree-1 and degree-2 Ridge/Lasso tuning with 5-fold CV, and single-feature / drop-one ablations.]}
+
+% --- TRACK B (Nadeem Elsayed): Part 2 (~10%) ---
+\subsection{Iterative Tree and Boosting Models}
+\label{subsec:impl_track_b}
+
+To test whether non-linear rules and feature thresholds can beat our linear and polynomial baselines without overfitting noisy survey data, we built a step-by-step sequence of tree models in \texttt{scikit-learn} and \texttt{xgboost} (\texttt{track\_b\_analysis.py}). Every model uses the same 80/20 split ($\text{seed}=42$; $N_{\text{train}}=1{,}996$, $N_{\text{test}}=500$), and all hyperparameters are tuned strictly using 5-fold cross-validation on the training set. Because weekday and weekend sleep follow very different patterns \citep{crowley2018}—matching the separate per-target setup in \texttt{baseline.py}—each model is tuned separately for $y_{\text{weekday}}$ and $y_{\text{weekend}}$. For the 150 missing \texttt{dinner\_hour} entries, Decision Tree and Random Forest pipelines fill missing values with the training-fold median inside each CV split, while HistGBR and XGBoost handle missing values directly during tree splitting.
+
+\paragraph{Step-by-Step Model Versions.}
+We compare five main stages against the baselines from \texttt{baseline.py}:
+\begin{enumerate}
+    \item \textbf{Reused Baselines (Iteration 0):} We include the simple training-mean baseline (\texttt{DummyRegressor}), degree-1 OLS linear regression, and the progress-report candidate (degree-2 polynomial Ridge with fixed $\alpha=100$).
+    \item \textbf{Single Decision Trees (Iterations 1a \& 1b):} First, we train an unpruned \texttt{DecisionTreeRegressor} (\textit{Iter 1a: Unpruned}, no depth limit, minimum leaf size $1$) that splits nodes to minimize squared error. As expected on noisy survey answers, it memorizes the training data ($\text{train } R^2 = 1.000$) and fails badly on unseen data ($\text{CV } R^2 = -0.737$ weekday, $-0.957$ weekend). To stop overfitting, \textit{Iter 1b: CV-Pruned Decision Tree} searches over $\text{max\_depth} \in \{2,3,4,5,7\}$, $\text{min\_samples\_leaf} \in \{15,30,50,80\}$, and pruning penalty $\text{ccp\_alpha} \in \{0.0, 0.005, 0.02\}$, picking shallow trees ($\text{depth}=4$, $\text{min\_leaf}=50$ weekday; $\text{depth}=4$, $\text{min\_leaf}=80$, $\text{ccp\_alpha}=0.02$ weekend).
+    \item \textbf{Bagged Trees (Iteration 2: Random Forest):} A single tree still depends heavily on small changes in the training sample. We therefore train a 300-tree \texttt{RandomForestRegressor} \citep{breiman2001random}, tuning $\text{max\_depth} \in \{5,8,12,\text{None}\}$, $\text{min\_samples\_leaf} \in \{10,25,45\}$, and feature subsampling $\text{max\_features} \in \{0.33, 0.60\}$. Picking $\text{max\_features}=0.33$ keeps overlapping screen-time columns from dominating every split, while $\text{max\_depth}=5$ (weekday) and $8$ (weekend) with $\text{min\_samples\_leaf}=10$ prevent deep overfitting.
+    \item \textbf{Gradient Boosted Trees (Iterations 3a \& 3b):} Next, we move from averaging independent trees to boosting, where trees are built one after another so each new tree fixes mistakes left by earlier ones. We test both \texttt{HistGradientBoostingRegressor} (\textit{Iter 3a}) and \texttt{XGBRegressor} (\textit{Iter 3b}) \citep{chen2016xgboost}, writing the prediction as $\hat{y}_i^{(M)} = \hat{y}_i^{(0)} + \eta \sum_{m=1}^{M} f_m(\mathbf{x}_i)$. For HistGBR we tune learning rate $\eta \in \{0.02, 0.05\}$, boosting steps $M \in \{60,120,200\}$, $\text{max\_depth} \in \{2,3,4\}$, $\text{min\_samples\_leaf} \in \{25,45\}$, and L2 leaf penalty $\lambda \in \{1.0,10.0,25.0\}$. For XGBoost we tune $\eta \in \{0.02,0.05\}$, $M \in \{80,160\}$, $\text{max\_depth} \in \{2,3\}$, $\text{min\_child\_weight} \in \{15,35\}$, column sampling $\{0.7,1.0\}$, $\lambda \in \{5.0,20.0\}$, and row sampling $0.8$.
+    \item \textbf{Loss Function Test (Iteration 3c: L2 vs.\ L1 Loss):} Standard tree models minimize Mean Squared Error (L2 loss),
+    \begin{equation}
+        \mathcal{L}_{\text{L2}}(y, \hat{y}) = \frac{1}{N} \sum_{i=1}^N (y_i - \hat{y}_i)^2,
+    \end{equation}
+    which aims at the average outcome for a given input and penalizes big misses heavily. XGBoost adds a tree-size and leaf-weight penalty $\Omega(f_m) = \gamma T + \frac{1}{2}\lambda \sum_{j=1}^T w_j^2$ \citep{chen2016xgboost}. Because some students report extreme sleep numbers, we also test \textit{Iter 3c: HistGBR (L1 Loss)}, which minimizes Mean Absolute Error:
+    \begin{equation}
+        \mathcal{L}_{\text{L1}}(y, \hat{y}) = \frac{1}{N} \sum_{i=1}^N |y_i - \hat{y}_i|.
+    \end{equation}
+    L1 loss aims at the median rather than the mean, making it less sensitive to extreme outliers.
+\end{enumerate}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccccc}
+\hline
+\textbf{Model Iteration (Extended-19 Features)} & \textbf{Best CV Hyperparameters} & \textbf{Train $R^2$} & \textbf{CV MAE} & \textbf{CV RMSE} & \textbf{CV $R^2$} & \textbf{Test MAE} & \textbf{Test RMSE ($R^2$)} \\
+\hline
+\multicolumn{8}{l}{\textit{Target A: Weekday Sleep Loss (hours)}} \\
+\hline
+Mean Regressor (Dummy) & --- & 0.000 & 0.996 & 1.349 & -0.000 & 1.043 & 1.406 (-0.000) \\
+Poly-2 Ridge ($\alpha=100$, Prog.\ Rep.) & fixed $\alpha=100$ & 0.289 & 0.953 & 1.297 & 0.075 & 0.969 & 1.342 (0.088) \\
+OLS Linear (deg 1) & --- & 0.166 & 0.914 & 1.250 & 0.140 & \textbf{0.910} & \textbf{1.252 (0.207)} \\
+Iter 1a: Decision Tree (Unpruned) & depth=None, leaf=1 & 1.000 & 1.339 & 1.778 & -0.737 & 1.376 & 1.796 (-0.631) \\
+Iter 1b: Decision Tree (CV Pruned) & depth=4, leaf=50, ccp=0 & 0.178 & 0.930 & 1.260 & 0.127 & 0.956 & 1.288 (0.161) \\
+Iter 2: Random Forest (CV Tuned) & depth=5, leaf=10, feat=0.33 & 0.240 & 0.911 & 1.243 & 0.151 & 0.924 & 1.273 (0.181) \\
+Iter 3a: HistGBR (L2 Loss, CV Tuned) & lr=0.05, iter=120, depth=2, leaf=45, $\lambda$=1 & 0.226 & 0.909 & \textbf{1.237} & \textbf{0.159} & 0.920 & 1.267 (0.189) \\
+Iter 3b: XGBoost (L2 Loss, CV Tuned) & lr=0.05, $M$=160, depth=2, $\lambda$=20, sub=0.8 & 0.247 & 0.910 & 1.239 & 0.157 & 0.917 & 1.264 (0.192) \\
+Iter 3c: HistGBR (L1 Loss, CV Tuned) & lr=0.05, iter=120, depth=2, leaf=25, $\lambda$=1 & 0.187 & \textbf{0.900} & 1.247 & 0.145 & 0.917 & 1.270 (0.184) \\
+\hline
+\multicolumn{8}{l}{\textit{Target B: Weekend Sleep Loss (hours)}} \\
+\hline
+Mean Regressor (Dummy) & --- & 0.000 & 1.506 & 1.905 & -0.002 & 1.549 & 1.949 (-0.002) \\
+Poly-2 Ridge ($\alpha=100$, Prog.\ Rep.) & fixed $\alpha=100$ & 0.169 & 1.526 & 1.949 & -0.050 & 1.601 & 2.027 (-0.084) \\
+OLS Linear (deg 1) & --- & 0.057 & 1.476 & 1.877 & 0.027 & 1.530 & 1.929 (0.018) \\
+Iter 1a: Decision Tree (Unpruned) & depth=None, leaf=1 & 1.000 & 2.115 & 2.661 & -0.957 & 2.161 & 2.700 (-0.924) \\
+Iter 1b: Decision Tree (CV Pruned) & depth=4, leaf=80, ccp=0.02 & 0.045 & 1.498 & 1.908 & -0.006 & 1.536 & 1.938 (0.008) \\
+Iter 2: Random Forest (CV Tuned) & depth=8, leaf=10, feat=0.33 & 0.230 & \textbf{1.464} & \textbf{1.862} & \textbf{0.042} & \textbf{1.509} & 1.912 (0.035) \\
+Iter 3a: HistGBR (L2 Loss, CV Tuned) & lr=0.05, iter=120, depth=3, leaf=45, $\lambda$=25 & 0.155 & 1.465 & 1.867 & 0.037 & 1.521 & 1.925 (0.022) \\
+Iter 3b: XGBoost (L2 Loss, CV Tuned) & lr=0.02, $M$=160, depth=3, $\lambda$=20, sub=0.8 & 0.126 & 1.466 & 1.865 & 0.039 & 1.512 & \textbf{1.911 (0.036)} \\
+Iter 3c: HistGBR (L1 Loss, CV Tuned) & lr=0.05, iter=120, depth=3, leaf=45, $\lambda$=1 & 0.125 & 1.466 & 1.866 & 0.038 & 1.522 & 1.916 (0.031) \\
+\hline
+\end{tabular}%
+}
+\caption{Iterative Track B model progression on the Extended-19 feature set ($N_{\text{train}}=1{,}996$, 5-fold CV; $N_{\text{test}}=500$). Hyperparameters are selected strictly by 5-fold CV MSE on the training set. Bold indicates the best value per metric/target.}
+\label{tab:trackb_models}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_model_progression.png}
+\caption{5-fold CV vs.\ held-out test RMSE across iterative model versions on Extended-19 features. Pruning and ensemble regularization eliminate the severe variance of unpruned trees and uncalibrated degree-2 polynomials.}
+\label{fig:model_progression}
+\end{figure*}
+
+\paragraph{Key Results and Loss-Function Tradeoffs.}
+Table~\ref{tab:trackb_models} and Figure~\ref{fig:model_progression} show how each iteration performs on the Extended-19 features:
+\begin{itemize}
+    \item \textbf{Steady CV Gains Over Baselines:} On weekday sleep loss, 5-fold CV improves step by step from Mean ($\text{CV } R^2 = -0.000$, $\text{RMSE}=1.349\text{ h}$) and Poly-2 Ridge ($\alpha=100$; $\text{CV } R^2=0.075$, $\text{RMSE}=1.297\text{ h}$) through CV-Pruned Tree ($0.127$), OLS ($0.140$), and Random Forest ($0.151$) up to \textbf{HistGBR (L2)} ($\text{CV } R^2 = 0.159$, $\text{RMSE}=1.237\text{ h}$) and \textbf{XGBoost (L2)} ($\text{CV } R^2 = 0.157$, $\text{RMSE}=1.239\text{ h}$). Both boosting models select shallow depth-2 trees with strong leaf regularization ($\text{min\_samples\_leaf}=45$ or $\lambda=20$), letting them capture simple rules like late dinner plus napping without memorizing noise. On the smaller Base-13 feature set (\texttt{track\_b\_models\_base13.csv}), tuned Random Forest ($\text{CV } R^2 = 0.063$) and XGBoost ($\text{CV } R^2 = 0.062$) also beat Base-13 OLS ($\text{CV } R^2 = 0.054$) and Mean ($-0.000$).
+    \item \textbf{Test-Set Plateau vs.\ OLS:} On the 500 weekday test students, HistGBR ($R^2 = 0.189$, $\text{RMSE}=1.267\text{ h}$) and XGBoost ($R^2 = 0.192$, $\text{RMSE}=1.264\text{ h}$) clearly beat Mean ($R^2 = -0.000$), Poly-2 Ridge $\alpha=100$ ($R^2 = 0.088$), and Base-13 OLS ($R^2 = 0.103$). Extended-19 OLS scores slightly higher on this single test draw ($R^2 = 0.207$, $\text{RMSE}=1.252\text{ h}$), but a paired bootstrap check (Table~\ref{tab:paired_boot}) shows the gap between HistGBR and Extended-19 OLS is within random noise ($\Delta\text{RMSE} = -0.014\text{ h}$, 95\% CI $[-0.041, +0.011]$). Once lifestyle anchors like dinner hour and naps are included, weekday sleep loss appears mostly linear up to an $R^2 \approx 0.19\text{--}0.21$ ceiling.
+    \item \textbf{Weekend Results:} On weekend sleep loss, a single pruned tree performs poorly ($\text{CV } R^2 = -0.006$), whereas \textbf{Random Forest} gets the best 5-fold CV score ($\text{CV } R^2 = 0.042$, $\text{RMSE}=1.862\text{ h}$) and beats both Mean ($\text{Test } R^2 = -0.002$) and Extended-19 OLS ($\text{Test } R^2 = 0.018$), with XGBoost close behind on test ($\text{Test } R^2 = 0.036$, $\text{RMSE}=1.911\text{ h}$). Averaging many regularized trees handles noisy weekend data slightly better than linear regression.
+    \item \textbf{L1 vs.\ L2 Loss:} Switching HistGBR from L2 to L1 loss (\textit{Iter 3c}) achieves the \textbf{lowest weekday CV MAE} ($0.900\text{ h}$ vs.\ $0.909\text{ h}$ for L2 and $0.914\text{ h}$ for OLS) and reduces the gap between training and CV scores ($0.042$ vs.\ $0.068$), because L1 ignores extreme outliers. The tradeoff is slightly higher CV RMSE ($1.247\text{ h}$ vs.\ $1.237\text{ h}$) and a small positive average bias ($+0.106\text{ h}$) on the weekday test set.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcccc}
+\hline
+\textbf{Model / Target} & \textbf{Target} & \textbf{CV MAE} & \textbf{CV RMSE} & \textbf{CV $R^2$} & \textbf{Test $R^2$} \\
+\hline
+Joint MultiOutput RF & Weekday & 0.913 & 1.244 & 0.148 & 0.186 \\
+Joint MultiOutput RF & Weekend & 1.466 & 1.864 & 0.040 & 0.039 \\
+Joint MultiOutput HistGBR & Weekday & 0.910 & 1.242 & 0.152 & 0.191 \\
+Joint MultiOutput HistGBR & Weekend & 1.466 & 1.870 & 0.034 & 0.029 \\
+\hline
+Social Jetlag: Mean & Jetlag & 1.608 & 2.061 & -0.002 & -0.003 \\
+Social Jetlag: OLS & Jetlag & 1.583 & 2.040 & 0.019 & 0.031 \\
+Social Jetlag: HistGBR & Jetlag & 1.574 & 2.022 & 0.036 & 0.023 \\
+Social Jetlag: RF & Jetlag & \textbf{1.563} & \textbf{2.010} & \textbf{0.047} & \textbf{0.027} \\
+\hline
+\end{tabular}%
+}
+\caption{Joint multi-output (\texttt{MultiOutputRegressor}) vs.\ decoupled tuning, plus direct prediction of social jetlag ($T_{\text{weekend}} - T_{\text{weekday}}$) on Extended-19 features.}
+\label{tab:joint_jetlag}
+\end{table}
+
+\paragraph{Separate Weekday/Weekend Models \& Social Jetlag.}
+In the progress report, one shared model predicted both weekday and weekend sleep loss together ($f: \mathbb{R}^{13} \to \mathbb{R}^2$). Training separate models per target—used in both \texttt{baseline.py} and \texttt{track\_b\_analysis.py}—consistently improves CV accuracy (Table~\ref{tab:joint_jetlag} vs.\ Table~\ref{tab:trackb_models}): target-specific HistGBR beats shared-parameter MultiOutput HistGBR on weekday CV ($1.237$ vs.\ $1.242$ RMSE), and target-specific Random Forest edges out MultiOutput RF on weekend CV ($1.862$ vs.\ $1.864$ RMSE). Trying to predict \emph{social jetlag} directly reaches only $\text{CV } R^2 = 0.047$ ($\text{Test } R^2 = 0.027$), confirming that weekend catch-up sleep mostly reflects weekend schedules that are missing from our survey features.
+
+% ========================================================================================
+% TRACK A (Muhammad Ullah): 5. Evaluation (15%)
+% ========================================================================================
+\section{Evaluation}
+\label{sec:eval}
+
+\textit{[Track A section --- to be completed by Muhammad Ullah: describe the 80/20 holdout split ($N_{\text{train}}=1{,}996$, $N_{\text{test}}=500$), label distributions across splits, 5-fold CV tuning protocol, regression metrics (MAE, RMSE, $R^2$) plus risk-flagging AUC, and whether progress-report metrics were adequate.]}
+
+% ========================================================================================
+% TRACK A (Muhammad Ullah): 6. Progress (10%)
+% ========================================================================================
+\section{Progress}
+\label{sec:progress}
+
+\textit{[Track A section --- to be completed by Muhammad Ullah: reflect on the progress-report action plan, TA feedback from Abdelaziz Serour and Shreya Adrita Banik, which planned steps were completed (degree-1/2 comparison, CV-tuned Ridge/Lasso, tree models, separate weekday/weekend modeling), and how the direction evolved.]}
+
+% ========================================================================================
+% TRACK B (Nadeem Elsayed): 7. Error Analysis (20%)
+% ========================================================================================
+\section{Error Analysis}
+\label{sec:error_analysis}
+
+Why do all our models hit a ceiling around $R^2 \approx 0.19\text{--}0.21$ on weekdays and $R^2 \approx 0.03\text{--}0.04$ on weekends? To find out, we ran a step-by-step error analysis across model versions, residual distributions, student subgroups, feature importance, and individual worst-case test students. We focus on our two CV-selected final models—\textbf{HistGBR (L2)} for weekday sleep loss and \textbf{Random Forest} for weekend sleep loss—while comparing against OLS, pruned Decision Trees, and XGBoost.
+
+\subsection{Comparing Errors and Residual Shapes Across Models}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\hline
+\textbf{Target} & \textbf{Model (Extended-19)} & \textbf{Mean Bias} & \textbf{Spread Ratio} & \textbf{Skew} & \textbf{Kurt.} & \textbf{Med.\ $|e|$} & \textbf{P95 $|e|$} & \textbf{$|e| \le 1\text{h}$ / $>2\text{h}$} \\
+\hline
+Weekday & Mean Regressor & +0.020 & 0.000 & -0.12 & 1.61 & 0.798 & 2.956 & 59.2\% / 14.6\% \\
+Weekday & OLS Linear (deg 1) & -0.001 & 0.405 & -0.43 & 2.62 & 0.688 & 2.540 & 68.0\% / 10.2\% \\
+Weekday & Poly-2 Ridge ($\alpha=100$) & +0.025 & 0.503 & -0.15 & 2.81 & 0.704 & 2.868 & 63.6\% / 10.4\% \\
+Weekday & Iter 1a: Decision Tree (Unpruned) & -0.016 & 1.006 & -0.26 & 0.89 & 1.083 & 3.668 & 47.2\% / 24.6\% \\
+Weekday & Iter 1b: Decision Tree (CV Pruned) & +0.015 & 0.405 & -0.38 & 2.51 & 0.719 & 2.611 & 64.6\% / 9.8\% \\
+Weekday & Iter 2: Random Forest & +0.000 & 0.322 & -0.42 & 2.99 & 0.671 & 2.651 & 65.6\% / 9.6\% \\
+Weekday & Iter 3a: HistGBR (L2) & -0.010 & 0.365 & -0.43 & 2.95 & 0.686 & 2.546 & 65.2\% / 10.0\% \\
+Weekday & Iter 3b: XGBoost (L2) & +0.001 & 0.360 & -0.43 & 2.98 & \textbf{0.664} & 2.576 & 66.0\% / 10.2\% \\
+Weekday & Iter 3c: HistGBR (L1) & +0.106 & 0.340 & -0.44 & 2.81 & 0.686 & 2.631 & 66.2\% / 10.2\% \\
+\hline
+Weekend & Mean Regressor & -0.096 & 0.000 & +0.28 & 0.13 & 1.401 & 3.599 & 41.4\% / 31.4\% \\
+Weekend & OLS Linear (deg 1) & -0.094 & 0.241 & +0.28 & 0.11 & 1.281 & 3.536 & 40.6\% / 31.2\% \\
+Weekend & Iter 1a: Decision Tree (Unpruned) & -0.027 & 0.983 & -0.14 & -0.04 & 2.000 & 5.667 & 26.0\% / 47.0\% \\
+Weekend & Iter 2: Random Forest & -0.096 & 0.203 & +0.26 & 0.16 & \textbf{1.254} & 3.583 & 40.4\% / 30.6\% \\
+Weekend & Iter 3a: HistGBR (L2) & -0.093 & 0.245 & +0.27 & 0.20 & 1.291 & 3.594 & 42.0\% / 30.6\% \\
+Weekend & Iter 3b: XGBoost (L2) & -0.088 & 0.204 & +0.27 & 0.16 & 1.260 & 3.567 & 41.8\% / 30.8\% \\
+Weekend & Iter 3c: HistGBR (L1) & -0.036 & 0.229 & +0.24 & 0.07 & 1.303 & \textbf{3.480} & 41.8\% / 30.6\% \\
+\hline
+\end{tabular}%
+}
+\caption{Residual distribution diagnostics on the $N_{\text{test}}=500$ held-out set ($e = y - \hat{y}$). \textbf{Spread Ratio} denotes $\text{SD}(\hat{y})/\text{SD}(y)$, measuring how much target variance each model retains.}
+\label{tab:residual_stats}
+\end{table*}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcc}
+\hline
+\textbf{Best vs.\ Reference} & \textbf{Target} & \textbf{$\Delta$RMSE [95\% CI]} & \textbf{$\Delta$MAE [95\% CI]} \\
+\hline
+HistGBR vs.\ Mean & Wkday & \textbf{+0.140} [0.101, 0.187] & \textbf{+0.123} [0.083, 0.164] \\
+HistGBR vs.\ Poly-2 & Wkday & \textbf{+0.076} [0.027, 0.128] & \textbf{+0.049} [0.015, 0.085] \\
+HistGBR vs.\ Unpruned DT & Wkday & \textbf{+0.532} [0.422, 0.653] & \textbf{+0.460} [0.379, 0.541] \\
+HistGBR vs.\ OLS (Ext-19) & Wkday & -0.014 [-0.041, 0.011] & -0.010 [-0.030, 0.011] \\
+\hline
+RF vs.\ Mean & Wkend & \textbf{+0.037} [0.003, 0.072] & \textbf{+0.040} [0.008, 0.072] \\
+RF vs.\ Poly-2 & Wkend & \textbf{+0.115} [0.052, 0.180] & \textbf{+0.092} [0.044, 0.145] \\
+RF vs.\ Unpruned DT & Wkend & \textbf{+0.787} [0.649, 0.928] & \textbf{+0.649} [0.528, 0.781] \\
+RF vs.\ OLS (Ext-19) & Wkend & +0.018 [-0.010, 0.046] & +0.021 [-0.005, 0.045] \\
+\hline
+\end{tabular}%
+}
+\caption{Paired 1,000-resample bootstrap error reductions ($\text{Ref} - \text{Best}$; positive favors our CV-selected Track B model).}
+\label{tab:paired_boot}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_residual_distributions.png}
+\caption{Top: Residual histograms comparing the Mean baseline against the best CV-selected Track B models on $N_{\text{test}}=500$. Bottom: Absolute error boxplots (whiskers at $1.5\times\text{IQR}$, fliers omitted) across model iterations.}
+\label{fig:residual_dists}
+\end{figure*}
+
+Table~\ref{tab:residual_stats} and Figure~\ref{fig:residual_dists} show two clear error patterns across models and targets:
+\begin{itemize}
+    \item \textbf{Weekday Outlier Tails vs.\ Wide Weekend Spread:} On weekdays, every regularized model cuts large misses compared to guessing the mean: errors over $2.0\text{ h}$ drop from $14.6\%$ (Mean) and $24.6\%$ (Unpruned Tree) down to $9.6\%\text{--}10.2\%$, median error drops from $0.798\text{ h}$ to $0.664\text{--}0.686\text{ h}$, and predictions within $\pm 1\text{ h}$ rise from $59.2\%$ to $65.2\%\text{--}68.0\%$. Still, weekday residuals show high kurtosis ($2.51\text{--}2.99$) and negative skew ($-0.38$ to $-0.44$) because a small group of students slept much longer than predicted ($e < -3\text{ h}$). Weekend residuals look very different: kurtosis is near zero ($0.07\text{--}0.20$) and errors are spread widely across the board, with $30.6\%\text{--}31.2\%$ of weekend predictions off by more than $2.0\text{ h}$ and the worst 5\% off by at least $3.5\text{ h}$.
+    \item \textbf{Real Gains Over Earlier Baselines:} Bootstrap checks (Table~\ref{tab:paired_boot}) confirm that HistGBR (weekday) and Random Forest (weekend) beat the Mean baseline, the progress-report Poly-2 Ridge ($\alpha=100$) model, and the unpruned Decision Tree by statistically significant margins. At the same time, OLS, Random Forest, HistGBR, and XGBoost all produce nearly identical error boxplots in Figure~\ref{fig:residual_dists}, showing that missing data features—not model choice—are what limit accuracy.
+\end{itemize}
+
+\subsection{Narrow Predictions and Regression to the Mean}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_pred_vs_actual_annotated.png}
+\caption{Predicted vs.\ actual sleep loss on the $N_{\text{test}}=500$ holdout set. Red triangles highlight the 14 test students reporting weekday wake times $\ge\text{09:00}$, who sit systematically far above the $y=x$ diagonal. Orange curves show binned mean calibration.}
+\label{fig:pred_vs_actual}
+\end{figure*}
+
+Figure~\ref{fig:pred_vs_actual} highlights the biggest weakness across every model: predictions stay clustered tightly around the average instead of spreading out to match real extremes. Even though actual weekday sleep loss runs from $-4.5\text{ h}$ to $+6.0\text{ h}$ ($\text{SD} = 1.41\text{ h}$), HistGBR predictions stay in a narrow band with $\text{SD} = 0.51\text{ h}$ ($36.5\%$ of the true spread, Table~\ref{tab:residual_stats}). On weekends, Random Forest shrinks predictions even further to $\text{SD} = 0.40\text{ h}$ compared to an actual $\text{SD} = 1.95\text{ h}$ ($20.3\%$ of the true spread).
+
+Because MSE-trained models hedge toward the average whenever input features explain limited variance, they consistently miss at both ends. On weekdays under HistGBR (L2), students who actually got extra sleep ($<-1\text{ h}$, $n=11$) average $-2.18\text{ h}$ true loss, yet the model predicts $+1.80\text{ h}$ on average (an error of $-3.98\text{ h}$). Meanwhile, heavily sleep-deprived students ($>3\text{ h}$, $n=97$) average $+4.04\text{ h}$ true loss against $+2.33\text{ h}$ predicted (an error of $+1.71\text{ h}$). Even so, the model still ranks weekday risk fairly well: when used to flag students losing $\ge 2\text{ h}$ of sleep, ROC-AUC improves from $0.696$ (Base-13 OLS) to $0.737$ (HistGBR), and for $\ge 1\text{ h}$ from $0.665$ to $0.723$.
+
+\subsection{Errors Across Student Subgroups}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcccc}
+\hline
+\textbf{Subgroup} & \textbf{Slice ($n$)} & \textbf{OLS MAE} & \textbf{RF MAE} & \textbf{HistGBR MAE} & \textbf{HistGBR Bias} \\
+\hline
+Screen: 0--4h & 77 & 0.720 & 0.729 & 0.733 & -0.153 \\
+Screen: 4--8h & 203 & 0.838 & 0.844 & 0.836 & -0.019 \\
+Screen: 8--12h & 108 & 1.039 & 1.064 & 1.059 & -0.068 \\
+Screen: $>$12h & 112 & 1.045 & 1.066 & 1.067 & +0.162 \\
+\hline
+Age: 11--13 & 65 & 0.766 & 0.768 & 0.738 & -0.293 \\
+Age: 14--15 & 196 & 0.913 & 0.933 & 0.942 & +0.018 \\
+Age: 16--17 & 185 & 0.982 & 0.981 & 0.977 & +0.065 \\
+Age: 18--20 & 54 & 0.823 & 0.882 & 0.864 & -0.023 \\
+\hline
+Dinner $<$22:00 & 352 & 0.843 & 0.846 & 0.838 & -0.020 \\
+Dinner $\ge$22:00 & 119 & 1.079 & 1.115 & 1.124 & +0.049 \\
+No Nap (0h) & 281 & 0.840 & 0.846 & 0.846 & -0.102 \\
+Naps ($>$0h) & 219 & 1.000 & 1.024 & 1.015 & +0.109 \\
+\hline
+Morning ($<$09:00) & 486 & 0.840 & 0.857 & 0.852 & +0.085 \\
+Late Wake ($\ge$09:00) & 14 & 3.335 & 3.245 & \textbf{3.291} & \textbf{-3.291} \\
+\hline
+\end{tabular}%
+}
+\caption{Weekday test error breakdown across behavioral, demographic, and wake-shift subgroups ($N_{\text{test}}=500$).}
+\label{tab:subgroup_errors}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_subgroup_errors.png}
+\caption{Weekday test MAE across screen-time tiers (left) and age groups (right) comparing OLS, Random Forest, and HistGBR (L2). Error rises monotonically with daily screen exposure and peaks in mid-to-late adolescence (16--17 years).}
+\label{fig:subgroup_errors}
+\end{figure*}
+
+Table~\ref{tab:subgroup_errors} and Figure~\ref{fig:subgroup_errors} point to four clear subgroup error patterns:
+\begin{enumerate}
+    \item \textbf{Higher Error at Heavy Screen Use:} Weekday MAE grows by $45\%$ from light screen users ($0\text{--}4\text{ h}$: HistGBR $\text{MAE}=0.733\text{ h}$) to heavy users ($8\text{--}12\text{ h}$: $1.059\text{ h}$; $>12\text{ h}$: $1.067\text{ h}$). Bias also flips from $-0.153\text{ h}$ on light users to $+0.162\text{ h}$ on $>12\text{ h}$ users, because heavy screen users behave very differently from one another—some stay up late on phones and lose lots of sleep, while others log daytime screen hours without missing bedtime.
+    \item \textbf{Age Differences:} Younger teens ($11\text{--}13\text{ y}$) have the lowest weekday error ($\text{MAE}=0.738\text{ h}$), though models tend to overestimate their sleep debt ($\text{bias}=-0.293\text{ h}$ weekday, $-0.680\text{ h}$ weekend), likely because parents still enforce bedtimes. Error peaks at ages $16\text{--}17$ on both weekdays ($0.977\text{ h}$) and weekends ($1.608\text{ h}$).
+    \item \textbf{Late Dinners and Nappers:} Students eating dinner at or after 22:00 ($\text{MAE}=1.124\text{ h}$ vs.\ $0.838\text{ h}$) and those who nap on weekdays ($\text{MAE}=1.015\text{ h}$ vs.\ $0.846\text{ h}$) show wider errors. Napping works in both directions: some students nap because they barely slept at night, while others nap long enough that they stay awake later.
+    \item \textbf{Unobserved Afternoon School Shifts:} Splitting test students by weekday wake time (a diagnostic column excluded from features to avoid leaking the answer) separates $n=486$ morning students ($\text{wake}<09:00$: HistGBR $\text{MAE}=0.852\text{ h}$, $\text{RMSE}=1.119\text{ h}$) from just $n=14$ late-wake students ($\text{wake}\ge 09:00$: HistGBR $\text{MAE}=3.291\text{ h}$, $\text{RMSE}=3.722\text{ h}$, $\text{bias}=-3.291\text{ h}$). Those 14 students ($2.8\%$ of the test set) cause \textbf{24.2\% of all weekday squared error}.
+\end{enumerate}
+
+\subsection{Training vs.\ Test Feature Importance}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig_perm_importance_honest.png}
+\caption{Permutation MSE importance (15 repeats) evaluated in-sample on training data (gray) vs.\ held-out test data (green, $\pm 1\text{ SD}$). In-sample evaluation severely inflates noisy weekend predictors such as \texttt{commute\_min} in Random Forest.}
+\label{fig:perm_honest}
+\end{figure*}
+
+Comparing feature importance on the training set against the held-out test set (Figure~\ref{fig:perm_honest}) catches a subtle overfitting trap. For weekday HistGBR, training and test rankings match closely: \texttt{dinner\_hour} ($0.238$ train vs.\ $0.247 \pm 0.039$ test), \texttt{nap\_weekday\_hrs} ($0.118$ vs.\ $0.114 \pm 0.025$), and \texttt{age} ($0.067$ vs.\ $0.054 \pm 0.014$) matter most, with smaller gains from \texttt{screen\_social\_media\_hrs} ($0.017$) and \texttt{days\_cellphone\_per\_week} ($0.014$). For weekend Random Forest ($\text{depth}=8, \text{min\_leaf}=10$), however, training-set importance puts \texttt{commute\_min} first ($0.278$) alongside \texttt{dinner\_hour} ($0.171$) and \texttt{screen\_total\_hrs} ($0.108$). On the unseen test set, \texttt{commute\_min} drops sevenfold into noise ($0.037 \pm 0.042$), \texttt{screen\_total\_hrs} turns negative ($-0.005$), and only \texttt{age} ($0.078 \pm 0.021$), \texttt{bmi} ($0.039 \pm 0.009$), and weak \texttt{screen\_social\_media\_hrs} ($0.016 \pm 0.021$) hold up. Deeper Random Forest splits partly memorize training noise on weekends ($\text{overfit gap } R^2 = 0.188$), which explains why weekend $R^2$ stays near $0.04$.
+
+\subsection{Looking at Individual High-Error Test Cases}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccccccc}
+\hline
+\textbf{Target} & \textbf{Idx (Sch)} & \textbf{Age/Sex} & \textbf{Scr.} & \textbf{Din.} & \textbf{Nap} & \textbf{Bed} & \textbf{Wake} & \textbf{Lat.} & \textbf{Sleep} & \textbf{True $y$} & \textbf{Pred $\hat{y}$} & \textbf{Err ($y-\hat{y}$)} \\
+\hline
+Wkday & 378 (S29) & 18 / F & 9.0 & 20.5 & 2.2 & 22.5 & 13.0 & 60 & 13.5 & -4.50 & +2.22 & -6.72 \\
+Wkday & 138 (S77) & 13 / F & 15.2 & 21.5 & 0.0 & 21.5 & 10.3 & 5 & 12.8 & -3.75 & +1.67 & -5.42 \\
+Wkday & 206 (S74) & 16 / F & 4.2 & 22.5 & 0.0 & 24.5 & 12.0 & 5 & 11.4 & -2.42 & +2.40 & -4.81 \\
+Wkday & 409 (S43) & 14 / M & 5.0 & 23.5 & 1.0 & 23.5 & 11.0 & 10 & 11.3 & -2.33 & +2.44 & -4.78 \\
+Wkday & 443 (S29) & 15 / M & 6.0 & 21.5 & 0.0 & 23.5 & 6.3 & 200 & 3.5 & +5.50 & +1.65 & +3.85 \\
+Wkday & 450 (S43) & 20 / M & 24.0 & 23.5 & 0.0 & 27.5 & 6.7 & 10 & 3.0 & +6.00 & +2.19 & +3.81 \\
+\hline
+Wkend & 278 (S77) & 16 / F & 7.0 & 21.5 & 4.5 & 30.0 & 9.0 & 10 & 3.0 & +6.00 & -0.52 & +6.52 \\
+Wkend & 333 (S76) & 16 / M & 20.0 & 21.5 & 0.0 & 29.3 & 8.3 & 25 & 3.0 & +6.00 & -0.14 & +6.14 \\
+Wkend & 400 (S48) & 14 / F & 15.7 & 21.5 & 1.0 & 22.0 & 12.0 & 120 & 14.0 & -5.00 & -0.60 & -4.40 \\
+Wkend & 170 (S74) & 16 / M & 4.8 & 20.5 & 6.0 & 26.0 & 8.0 & 5 & 6.0 & +3.00 & -1.26 & +4.26 \\
+\hline
+\end{tabular}%
+}
+\caption{Qualitative inspection of high-error test cases joining model inputs (\texttt{Age}, \texttt{Sex}, \texttt{Scr.}=total screen h, \texttt{Din.}=dinner hour, \texttt{Nap}=weekday nap h) with raw survey diagnostics (\texttt{Bed}/\texttt{Wake} in 24h+ clock, \texttt{Lat.}=sleep onset latency min, \texttt{Sleep}=reported sleep h).}
+\label{tab:worst_cases}
+\end{table*}
+
+Checking the worst test misses alongside raw survey answers (Table~\ref{tab:worst_cases}) reveals three concrete reasons the models fail:
+\begin{enumerate}
+    \item \textbf{Hidden Afternoon School Shifts:} Students \texttt{378}, \texttt{138}, \texttt{206}, and \texttt{409} report normal-to-late bedtimes ($21:30\text{--}00:30$) and late dinners ($20:30\text{--}23:30$), so HistGBR predicts heavy sleep debt ($+1.67$ to $+2.44\text{ h}$). Yet they woke up between $10:20$ and $13:00$—typical of afternoon-shift schools in Argentina—and actually slept $11.3\text{--}13.5\text{ h}$ (extra sleep, $y \in [-4.50, -2.33]\text{ h}$). Notably, students \texttt{409} and \texttt{450} go to the \emph{same school} (School 43) and eat dinner at the \emph{same hour} ($23:30$), yet differ by $8.33\text{ h}$ in sleep loss because \texttt{409} woke at $11:00$ while \texttt{450} stayed awake until $03:30$ and woke at $06:40$. Without knowing a student's school shift, no model can tell them apart.
+    \item \textbf{Trouble Falling Asleep (Insomnia):} Student \texttt{443} went to bed at $23:30$ and woke at $06:20$ ($6.83\text{ h}$ in bed) with moderate screen use ($6.0\text{ h}$). HistGBR predicts $+1.65\text{ h}$ of debt, missing the true $+5.50\text{ h}$ debt because the student lay awake for $200$ minutes before falling asleep, getting only $3.5\text{ h}$ of rest.
+    \item \textbf{Weekend Plans and Long Daytime Naps:} The biggest weekend errors happen when students stay up until $05:20\text{--}06:00$ (\texttt{278}, \texttt{333}) and wake at $08:20\text{--}09:00$ ($3.0\text{ h}$ sleep, $y=+6.00\text{ h}$), while Random Forest predicts near the typical weekend surplus ($-0.52$ to $-0.14\text{ h}$). Student \texttt{170} also reports $6.0\text{ h}$ weekday naps and $5.0\text{ h}$ weekend naps, sleeping only $6.0\text{ h}$ at night ($y=+3.00\text{ h}$), whereas the model links heavy napping with lower sleep debt.
+\end{enumerate}
+
+\subsection{Strengths, Weaknesses, and Future Improvements}
+
+In short, our models work well for spotting \textbf{general weekday patterns} tied to daily schedules (\texttt{dinner\_hour}, \texttt{nap\_weekday\_hrs}, \texttt{age}) and screen habits, reaching $0.85\text{ h}$ MAE across morning-shift students ($97.2\%$ of the test set) and useful risk-screening ranking ($\text{AUC}=0.737$ for $\ge 2\text{ h}$ weekday debt). On the other hand, every model struggles with \textbf{extreme outliers}, \textbf{afternoon-shift students}, and \textbf{weekend sleep} ($R^2 \le 0.04$), where weekday survey questions leave out the biggest causes.
+
+Four practical upgrades would directly fix these errors:
+\begin{enumerate}
+    \item \textbf{Add School Shift Labels:} Recording whether a student attends morning or afternoon classes (without leaking raw wake times) would directly fix the $24.2\%$ squared-error spike from late-wake students, matching the school-level diagnostic in \texttt{baseline.py} ($\eta^2 = 0.124$ across 47 schools).
+    \item \textbf{Collect Weekend and Stress Questions:} Adding weekend-specific screen hours, parent curfews, weekend jobs or social plans, and stress/caffeine questions \citep{zhang2024} is needed to push weekend $R^2$ past $0.04$.
+    \item \textbf{Use Real Phone Logs Instead of Estimates:} Replacing self-reported survey hours with automatic phone screen logs and sleep trackers \citep{alam2023} would remove rounding error and capture late-night phone pickups right before sleep.
+    \item \textbf{Predict Ranges Instead of Single Numbers:} Because errors grow by $45\%$ among heavy screen users ($>12\text{ h}$), training gradient boosting to output a low-to-high range (e.g., 10th to 90th percentile intervals) would reflect uncertainty instead of squeezing predictions toward the middle.
+\end{enumerate}
+
+% ========================================================================================
+% SHARED: Team Contributions (5%)
+% ========================================================================================
+\section*{Team Contributions}
+
+\textbf{Nadeem Elsayed (Track B):} Rewrote and expanded the Introduction and Related Work using peer-reviewed sleep and machine learning studies, built and tuned the tree and gradient-boosting pipeline in \texttt{track\_b\_analysis.py} (unpruned vs.\ pruned Decision Trees, Random Forests, HistGradientBoosting with L2 and L1 losses, XGBoost, and separate vs.\ multi-output comparisons), and ran the full Error Analysis (residual checks, subgroup errors, train-vs.-test feature importance, and individual worst-case survey checks) along with its report figures.
+
+\textbf{Muhammad Ullah (Track A):} \textit{[Placeholder --- Muhammad Ullah to add 2--3 specific sentences summarizing Dataset/Features updates, baseline and ablation implementation in \texttt{baseline.py}, Evaluation, and Progress reflection.]}
+
+\bibliography{custom}
+
+\end{document}

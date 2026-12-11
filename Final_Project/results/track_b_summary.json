@@ -1,0 +1,15 @@
+{
+  "best_by_target_ext19_cv": {
+    "weekday": "Iter 3a: HistGBR (L2 Loss, CV Tuned)",
+    "weekend": "Iter 2: Random Forest (CV Tuned)"
+  },
+  "wake_shift_test_counts": {
+    "morning_lt_9": 486,
+    "late_ge_9": 14,
+    "unknown": 0
+  },
+  "late_wake_mean_weekday_loss": -1.1607143238095237,
+  "morning_wake_mean_weekday_loss": 2.062105623868313,
+  "late_wake_mean_pred_weekday": 2.1304791209593272,
+  "late_wake_sse_share_weekday": 0.24181230599472414
+}
