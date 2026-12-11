@@ -33,7 +33,7 @@
 
 Smartphones and screens are a normal part of everyday teenage life for chatting, entertainment, and schoolwork. At the same time, many medical studies show that using screens late at night leads teenagers to go to bed later, sleep less, and feel more tired during the day \citep{cain2010,hale2015,perezchada2023}. Getting enough sleep is essential for memory, mood, focus, and physical health. Pediatric sleep guidelines recommend 8--10 hours of sleep per night for teens aged 13--18, so we use 9.0 hours as our target benchmark \citep{paruthi2016recommended}. A recent review of 29 studies also links ongoing sleep loss to higher risks of heart, metabolic, and mood problems \citep{shah2025effects}. Large U.S.\ surveys show a clear drop in teenage sleep hours over the same years that smartphones and social media became widespread \citep{twenge2017}.
 
-The goal of this project is to predict teenage \emph{sleep debt}---how many hours of sleep a student loses compared to the 9.0-hour benchmark---separately for school weekdays and weekends using survey data on screen time, device habits, bedtime screen use, age/sex/BMI, and daily routines \citep{perez2022screen,perezchada2023}. Predicting weekdays and weekends separately matters because teenagers live under two very different schedules. On school nights, teens naturally feel sleepy later at night, yet have to wake up early for class, cutting sleep short. On weekends, many try to catch up by sleeping in or stay out much later, creating a weekday-to-weekend swing often called \emph{social jetlag} \citep{wittmann2006,crowley2018}.
+The goal of this project is to predict teenage \emph{sleep debt}---how many hours of sleep a student loses compared to the 9.0-hour benchmark---separately for school weekdays and weekends using survey data on screen time, device habits, bedtime screen use, age/sex/BMI, and daily routines \citep{perez2022screen,perezchada2023}. Predicting weekdays and weekends separately matters because teenagers live under two very different schedules. On school nights, teens naturally feel sleepy later at night, yet have to wake up early for class, cutting sleep short. On weekends, many try to catch up by sleeping in or stay out much later, creating a weekday-to-weekend swing often proxied by \emph{social jetlag} \citep{wittmann2006,crowley2018}.
 
 Predicting exact hours of sleep loss from survey answers is challenging for three reasons. First, screen habits may interact with daily schedules in non-linear ways: watching screens during the day may have little impact, while late-night screen use, late dinners, or daytime naps can signal a shifted sleep schedule. Second, self-reported survey answers are noisy and rounded, and important school rules---such as whether a student attends morning or afternoon classes---are missing from the basic screen-time inputs. Third, previous studies show that phone and screen habits alone explain only part of why people sleep poorly \citep{simon2024}, so we must compare against simple baselines, tune models carefully with cross-validation, and inspect where our errors come from.
 
@@ -44,10 +44,10 @@ Past sleep research consistently links screen use with poorer teen sleep. \citet
 
 Our project uses the Argentine student survey published by \citet{perez2022screen} and analyzed by \citet{perezchada2023}. Across 52 secondary schools, \citet{perezchada2023} showed that recreational screen time---especially right before bed---was tied to shorter sleep, daytime tiredness, and worse grades. While their study mapped group-level trends across the whole sample, our project tests how accurately machine learning can predict individual students' sleep loss on unseen test data. Sleep biology also explains why weekdays and weekends differ so sharply: in the ``perfect storm'' model of teen sleep \citep{crowley2018}, puberty shifts teens' internal clocks later just as early school start times force early wake-ups, producing heavy weekday sleep debt and weekend catch-up sleep \citep{wittmann2006}.
 
-Recent machine learning studies on screen time and sleep also guide our modeling choices and set realistic expectations. Using real phone-usage logs from 269 people, \citet{alam2023} showed via regression that heavier phone use predicts later bedtimes and shorter sleep, while noting that self-reported screen surveys add extra noise compared to automatic phone logs. Meanwhile, \citet{simon2024} tested six classifiers---including Support Vector Machines, Random Forests, and XGBoost---to detect insomnia from phone usage and found low sensitivity (0.05--0.27), showing that screen logs alone miss many other causes of poor sleep. In teen survey data, \citet{ricketts2024} paired Lasso with Random Forests to rank habits tied to sleep duration; \citet{mamun2024} used Random Forests and gradient boosting to predict teenage daytime sleepiness; and \citet{zhang2024} found that XGBoost outperformed Decision Trees and SVMs ($\text{AUC}=0.872$) when daily lifestyle and mood factors were included alongside screen habits. Public projects such as \citet{som2024} also compare linear models against Random Forests, though they predict pass/fail sleep categories rather than exact hours of sleep loss.
+Recent machine learning studies on screen time and sleep also guide our modeling choices and set realistic expectations. Using real phone-usage logs from 269 people, \citet{alam2023} showed via regression that heavier phone use predicts later bedtimes and shorter sleep, while noting that self-reported screen surveys add extra noise compared to automatic phone logs. Meanwhile, \citet{simon2024} tested six classifiers---including Support Vector Machines, Random Forests, and XGBoost---to detect insomnia from phone usage and found low sensitivity (0.05--0.27), showing that screen logs alone miss many other causes of poor sleep. In teen survey data, \citet{ricketts2024} paired Lasso with Random Forests to rank habits tied to sleep duration; \citet{mamun2024} used Random Forests and gradient boosting to predict teenage daytime sleepiness; and \citet{zhang2024} found that XGBoost outperformed Decision Trees and SVMs ($\text{AUC}=0.872$) when daily lifestyle and mood factors were included alongside screen habits.
 
 \paragraph{How Related Work Changed Our Plan.}
-In our progress report, we used only 13 general screen-time and demographic features inside a single degree-2 polynomial Ridge model ($\alpha=100$). That model actually scored worse than plain Ordinary Least Squares (OLS) on both weekdays ($R^2 = 0.065$ vs.\ $0.103$) and weekends ($R^2 = -0.021$ vs.\ $0.027$). Studies by \citet{carter2016}, \citet{mireku2019night}, and \citet{perezchada2023} showed that \emph{bedtime} screen use and daily schedule habits matter far more than rough daily screen totals. Because of this, we added six targeted features covering pre-bedtime screen use, bedroom screens, dinner hour, weekday naps, and school commute time. Guided by \citet{crowley2018}, \citet{breiman2001random}, \citet{chen2016xgboost}, \citet{mamun2024}, and \citet{zhang2024}, we also replaced our fixed polynomial model with cross-validated linear shrinkage, separate models for weekdays and weekends, and tree-based ensembles (pruned Decision Trees, Random Forests, and gradient boosting) built with \texttt{scikit-learn} \citep{scikit-learn} and \texttt{xgboost} \citep{chen2016xgboost}.
+In our progress report, we relied on 13 general screen-time and demographic features inside a single degree-2 polynomial Ridge model ($\alpha=100$), which generalized poorly compared to a simple linear model (Section~\ref{sec:eval}). Studies by \citet{carter2016}, \citet{mireku2019night}, and \citet{perezchada2023} showed that \emph{bedtime} screen use and daily schedule habits matter far more than rough daily screen totals. Because of this, we added six targeted features covering pre-bedtime screen use, bedroom screens, dinner hour, weekday naps, and school commute time. Guided by \citet{crowley2018}, \citet{breiman2001random}, \citet{chen2016xgboost}, \citet{mamun2024}, and \citet{zhang2024}, we also replaced our fixed polynomial model with cross-validated linear shrinkage, separate models for weekdays and weekends, and tree-based ensembles (pruned Decision Trees, Random Forests, and gradient boosting) built with \texttt{scikit-learn} \citep{scikit-learn} and \texttt{xgboost} \citep{chen2016xgboost}.
 
 % ========================================================================================
 % TRACK A (Muhammad Ullah): 2. Dataset (5%)
@@ -61,11 +61,11 @@ We use the research dataset by \citet{perez2022screen}, hosted on the Mendeley D
 The raw archive (\texttt{repositorio.xlsx}) contains 4,115 raw respondent submissions with 123 distinct tabular variables recorded in Spanish.
 
 \subsection{Data Cleaning and Feature Harmonization}
-To establish a machine learning pipeline, we first implemented a data translation and cleaning pipeline:
+To prepare the raw survey data for modeling, we ran a translation and cleaning step:
 \begin{enumerate}
     \item \textbf{Translation and Feature Extraction:} Feature headings and responses were mapped from Spanish to English (e.g., \texttt{tpopantallatotalhs} $\to$ \texttt{screen\_total\_hrs}, \texttt{tporedeshs} $\to$ \texttt{screen\_social\_media\_hrs}, and \texttt{tposue\~nosem} $\to$ \texttt{sleep\_weekday\_hrs}).
     \item \textbf{Cohort Filtering and Missingness:} We isolated participants aged 11 to 20 years and dropped records missing primary sleep durations, total screen hours, age, sex, or BMI. Sub-activity values (such as gaming or console hours), device-use days, and bedtime TV/computer indicators where respondents left entries blank were set to 0, while 150 missing \texttt{dinner\_hour} entries were left empty for inside-fold median imputation.
-    \item \textbf{Plausibility Bounding:} Outlier responses outside plausible human bounds were excluded, restricting sleep durations to $3.0 \le \text{sleep} \le 14.0$ hours/day on weekdays and $3.0 \le \text{sleep} \le 16.0$ hours/day on weekends, and daily screen exposure to $0.0 \le \text{screen} \le 24.0$ hours/day. Pre-bedtime screen hours were clipped to $[0, 24]$, school commutes were capped at $[0, 120]$ minutes (removing survey typos up to 5,400 min), and weekday naps were capped at $[0, 6]$ hours.
+    \item \textbf{Plausible Range Filtering:} Outlier responses outside plausible human bounds were excluded, restricting sleep durations to $3.0 \le \text{sleep} \le 14.0$ hours/day on weekdays and $3.0 \le \text{sleep} \le 16.0$ hours/day on weekends, and daily screen exposure to $0.0 \le \text{screen} \le 24.0$ hours/day. Pre-bedtime screen hours were clipped to $[0, 24]$, school commutes were capped at $[0, 120]$ minutes (removing survey typos up to 5,400 min), and weekday naps were capped at $[0, 6]$ hours.
 \end{enumerate}
 After this preprocessing, our finalized dataset contains 2,496 student records across 47 schools, exported to \texttt{dataset\_clean\_english.csv}.
 
@@ -75,7 +75,7 @@ Consistent with pediatrician recommendations by \citet{paruthi2016recommended}, 
     y_{\text{weekday}} &= 9.0 - T_{\text{sleep, weekday}} \\
     y_{\text{weekend}} &= 9.0 - T_{\text{sleep, weekend}}
 \end{align}
-Under this formula, positive values represent sleep loss (sleep debt), whereas negative values represent sleep surplus. In our preprocessed data, adolescents experience an average weekday sleep loss of $\mu = 1.96$ hours ($\sigma = 1.36$ hours), contrasted with a weekend sleep surplus of $\mu = -0.42$ hours ($\sigma = 1.91$ hours), giving a mean social jetlag of $2.38$ hours of rebound sleep on weekends.
+Under this formula, positive values represent sleep loss (sleep debt), whereas negative values represent sleep surplus. In our preprocessed data, adolescents experience an average weekday sleep loss of $\mu = 1.96$ hours ($\sigma = 1.36$ hours), contrasted with a weekend sleep surplus of $\mu = -0.42$ hours ($\sigma = 1.91$ hours), creating an average weekend rebound of $2.38$ hours more sleep (stored under \texttt{social\_jetlag} as a duration-based proxy for the weekday-to-weekend clock shift studied by \citet{wittmann2006}).
 
 % ========================================================================================
 % TRACK A (Muhammad Ullah): 3. Features and Inputs (5%)
@@ -227,7 +227,7 @@ Social Jetlag: RF & Jetlag & \textbf{1.563} & \textbf{2.010} & \textbf{0.047} & 
 \hline
 \end{tabular}%
 }
-\caption{Joint multi-output (\texttt{MultiOutputRegressor}) vs.\ decoupled tuning, plus direct prediction of social jetlag ($T_{\text{weekend}} - T_{\text{weekday}}$) on Extended-19 features.}
+\caption{Joint multi-output (\texttt{MultiOutputRegressor}) vs.\ decoupled tuning, plus direct prediction of weekend catch-up sleep (\texttt{social\_jetlag}, $T_{\text{weekend}} - T_{\text{weekday}}$) on Extended-19 features.}
 \label{tab:joint_jetlag}
 \end{table}
 
@@ -242,18 +242,6 @@ In the progress report, one shared model predicted both weekday and weekend slee
 
 \subsection{Evaluation Protocol}
 We split the preprocessed dataset ($N = 2{,}496$) using an 80/20 train-test split with fixed random seed ($\text{seed}=42$; $N_{\text{train}} = 1{,}996$, $N_{\text{test}} = 500$). Target distributions match closely across splits (weekday mean $\pm$ SD: $1.95 \pm 1.35\text{ h}$ train vs.\ $1.97 \pm 1.41\text{ h}$ test; weekend: $-0.40 \pm 1.90\text{ h}$ train vs.\ $-0.50 \pm 1.95\text{ h}$ test). Because this exact 500-student test split was already evaluated at the progress-report stage, all hyperparameter tuning, feature-subset selection, and model picking rely strictly on 5-fold cross-validation within the training set, treating the test set as a single final check rather than a tuning set. Single-feature and drop-one ablations are also CV-only.
-
-\subsection{Metrics}
-Performance is measured across three standard regression metrics:
-\begin{align}
-    \text{MAE} &= \frac{1}{N_{\text{test}}} \sum_{i=1}^{N_{\text{test}}} |y_i - \hat{y}_i| \\
-    \text{RMSE} &= \sqrt{\frac{1}{N_{\text{test}}} \sum_{i=1}^{N_{\text{test}}} (y_i - \hat{y}_i)^2} \\
-    R^2 &= 1 - \frac{\sum_{i} (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}
-\end{align}
-We report MAE, RMSE, and $R^2$ in hours. MAE is easy to interpret (typical error in hours), RMSE penalizes large misses, and $R^2$ compares against the mean baseline. These progress-report metrics remain appropriate for continuous hour prediction, and in Section~\ref{sec:error_analysis} we supplement them with residual spread, bootstrap confidence intervals, and binary risk-flagging ROC-AUC.
-
-\subsection{Baseline and Feature-Extension Results}
-Table~\ref{tab:base} gives the \texttt{baseline.py} model comparison on the 13 base features, and Table~\ref{tab:ext} gives the comparison on the 19 extended features.
 
 \begin{table*}[t]
 \centering
@@ -274,12 +262,12 @@ Ridge, deg 1, CV $\alpha$ & 1.310 & 0.973 & 1.334 & 0.100 & 1.889 & 1.515 & 1.92
 Lasso, deg 1, CV $\alpha$ & 1.311 & 0.973 & 1.335 & 0.098 & 1.888 & 1.518 & 1.922 & 0.025 \\
 Poly-2 Ridge, CV $\alpha$ & 1.310 & 0.986 & 1.353 & 0.074 & 1.900 & 1.528 & 1.938 & 0.009 \\
 Poly-2 Lasso, CV $\alpha$ & 1.308 & 0.979 & 1.346 & 0.084 & 1.897 & 1.531 & 1.930 & 0.016 \\
-Random forest & 1.307 & 0.974 & 1.333 & 0.102 & 1.882 & 1.501 & 1.910 & 0.037 \\
-Gradient boosting & 1.308 & 0.977 & 1.339 & 0.093 & 1.888 & 1.505 & 1.915 & 0.032 \\
+Random forest (coarse grid) & 1.307 & 0.974 & 1.333 & 0.102 & 1.882 & 1.501 & 1.910 & 0.037 \\
+Gradient boosting (depth=3) & 1.308 & 0.977 & 1.339 & 0.093 & 1.888 & 1.505 & 1.915 & 0.032 \\
 \hline
 \end{tabular}%
 }
-\caption{Results from \texttt{baseline.py} on the 13 progress-report features. CV RMSE is 5-fold cross-validated RMSE on the 1,996 training students (hours); test metrics are on the 500 held-out students. The mean, OLS, and Poly-2 Ridge ($\alpha{=}100$) rows reproduce the progress-report numbers exactly.}
+\caption{Track A benchmark comparison from \texttt{baseline.py} on the 13 progress-report features. CV RMSE is 5-fold cross-validated RMSE on the 1,996 training students (hours); test metrics are on the 500 held-out students. The mean, OLS, and Poly-2 Ridge ($\alpha{=}100$) rows match the progress-report setup, while RF/GB show the coarse screening runs refined in Table~\ref{tab:trackb_models}.}
 \label{tab:base}
 \end{table*}
 
@@ -302,18 +290,55 @@ Ridge, deg 1, CV $\alpha$ & 1.248 & 0.911 & 1.256 & 0.202 & 1.872 & 1.521 & 1.92
 Lasso, deg 1, CV $\alpha$ & 1.246 & 0.918 & 1.265 & 0.190 & 1.869 & 1.530 & 1.927 & 0.020 \\
 Poly-2 Ridge, CV $\alpha$ & 1.267 & 0.945 & 1.310 & 0.132 & 1.881 & 1.528 & 1.938 & 0.009 \\
 Poly-2 Lasso, CV $\alpha$ & 1.249 & 0.922 & 1.274 & 0.179 & 1.883 & 1.530 & 1.931 & 0.016 \\
-Random forest & 1.244 & 0.920 & 1.270 & 0.184 & 1.864 & 1.506 & 1.908 & 0.040 \\
-Gradient boosting & 1.240 & 0.917 & 1.261 & 0.195 & 1.868 & 1.514 & 1.914 & 0.033 \\
+Random forest (coarse grid) & 1.244 & 0.920 & 1.270 & 0.184 & 1.864 & 1.506 & 1.908 & 0.040 \\
+Gradient boosting (depth=3) & 1.240 & 0.917 & 1.261 & 0.195 & 1.868 & 1.514 & 1.914 & 0.033 \\
 \hline
 \end{tabular}%
 }
-\caption{Same \texttt{baseline.py} models on the 19 extended features (13 base + 3 bedtime-use + 3 lifestyle variables). Hyperparameters are re-tuned by training-set CV.}
+\caption{Track A benchmark comparison from \texttt{baseline.py} on the 19 extended features (13 base + 3 bedtime-use + 3 lifestyle variables). Hyperparameters are re-tuned by training-set CV.}
 \label{tab:ext}
 \end{table*}
 
+\subsection{Metrics}
+Performance is measured across three standard regression metrics:
+\begin{align}
+    \text{MAE} &= \frac{1}{N_{\text{test}}} \sum_{i=1}^{N_{\text{test}}} |y_i - \hat{y}_i| \\
+    \text{RMSE} &= \sqrt{\frac{1}{N_{\text{test}}} \sum_{i=1}^{N_{\text{test}}} (y_i - \hat{y}_i)^2} \\
+    R^2 &= 1 - \frac{\sum_{i} (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}
+\end{align}
+We report MAE, RMSE, and $R^2$ in hours. MAE is easy to interpret (typical error in hours), RMSE penalizes large misses, and $R^2$ compares against the mean baseline. These progress-report metrics remain appropriate for continuous hour prediction, and in Section~\ref{sec:error_analysis} we supplement them with residual spread, bootstrap confidence intervals, and binary risk-flagging ROC-AUC.
+
+\subsection{Baseline and Feature-Extension Results}
+Table~\ref{tab:base} gives the \texttt{baseline.py} model comparison on the 13 base features, Table~\ref{tab:ext} gives the comparison on the 19 extended features, and Table~\ref{tab:ablations} summarizes the eight feature-subset experiments.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\hline
+\textbf{Feature Subset ($k$)} & \textbf{Wkday Ridge} & \textbf{Wkday Tree} & \textbf{Wkday Test $R^2$} & \textbf{Wkend RF} \\
+ & \textbf{CV $R^2$} & \textbf{Best CV $R^2$} & \textbf{(Ridge / Tree)} & \textbf{CV (Test) $R^2$} \\
+\hline
+Demographics only (3) & 0.044 & 0.037 & 0.044 / 0.051 & 0.021 (0.025) \\
+Screen hours only (5) & 0.020 & 0.031 & 0.038 / 0.066 & 0.002 (0.013) \\
+Device days only (5) & 0.013 & 0.016 & 0.050 / 0.056 & -0.000 (0.009) \\
+All screen (10) & 0.030 & 0.037 & 0.081 / 0.092 & 0.004 (0.018) \\
+Base (13, prog.\ rep.) & 0.057 & 0.060 & 0.100 / 0.102 & 0.021 (0.037) \\
+Base + bedtime (16) & 0.055 & 0.061 & 0.097 / 0.102 & 0.023 (0.032) \\
+Base + lifestyle (16) & 0.144 & 0.154 & \textbf{0.203} / \textbf{0.196} & \textbf{0.040 (0.043)} \\
+Extended (19) & \textbf{0.144} & \textbf{0.155} & 0.202 / 0.195 & \textbf{0.040} (0.040) \\
+\hline
+\end{tabular}%
+}
+\caption{Feature-subset ablations from \texttt{baseline.py} (\texttt{feature\_set\_comparison.csv}). Adding lifestyle timing (\texttt{dinner\_hour}, \texttt{nap\_weekday\_hrs}, \texttt{commute\_min}) drives nearly the entire jump in weekday accuracy, while bedtime screen items add negligible signal.}
+\label{tab:ablations}
+\end{table}
+
 \paragraph{Base features (progress-report inputs).} Every trained model beats the mean regressor on weekday sleep loss, but only by a little: the best test $R^2$ is 0.103 (OLS) and 0.102 (random forest), versus roughly 0 for the baseline. The degree-2 models are worse than plain linear regression. Without a penalty the polynomial model has a CV $R^2$ of $-0.001$ on weekday and $-0.064$ on weekend, so the 104 terms overfit; adding ridge or lasso brings CV RMSE back to the linear level (1.308--1.310 vs.\ 1.312) but never below it. This answers the TA question: the polynomial \emph{features} are responsible for the poor performance, and the penalty only repairs part of it. Tuning $\alpha$ by CV improved the progress candidate from test $R^2=0.065$ to 0.074 (ridge) and 0.084 (lasso, which keeps only 34 of 104 terms for weekday and 7 for weekend). Tuned ridge and lasso at degree 1 are indistinguishable from OLS, and trees do not do better than linear models on these 13 inputs. Weekend sleep loss is nearly unpredictable from these inputs: the best test $R^2$ is 0.037.
 
-\paragraph{Extended features and feature-group ablations.} Adding the six new features raises weekday test $R^2$ from about 0.10 to about 0.19--0.21 for the linear, lasso, and tree models, and cross-validated $R^2$ from 0.054 to 0.140--0.155. Comparing the eight feature subsets in \texttt{baseline.py} confirms that lifestyle timing—not bedtime screens—drives this gain: adding the three bedtime screen items to Base-13 barely changes best weekday CV $R^2$ (0.061 vs.\ 0.060), whereas adding the three lifestyle items jumps to 0.154 (matching Extended-19's 0.155), and demographics alone (3 features, CV $R^2=0.044$) beat all 10 screen variables combined (0.037). In single-feature and drop-one CV Ridge ablations, \texttt{dinner\_hour} alone reaches CV $R^2=0.089$ (dropping it costs $-0.062$ out of 0.144), followed by \texttt{nap\_weekday\_hrs} (0.040 alone, $-0.019$ drop) and \texttt{age} (0.037 alone, $-0.017$ drop), while \texttt{screen\_total\_hrs} contributes only 0.014 alone (0.000 drop loss). In \texttt{baseline.py}, gradient boosting has the best weekday CV RMSE (1.240) and test MAE 0.917, a 12\% reduction from the mean baseline's 1.043; OLS and ridge on the extended features are essentially tied with it, and \texttt{track\_b\_analysis.py} further refines this CV RMSE to 1.237 (Table~\ref{tab:trackb_models}). In \texttt{baseline.py}, the weekday gradient boosting model reaches test RMSE 1.261 and $R^2=0.195$ (95\% CI 0.145--0.247), lower than the mean baseline by 0.145 h (CI 0.108--0.189) and lower than the progress-report OLS by 0.070 h (CI 0.031--0.110), so the improvement is statistically clear. The weekend random forest model in \texttt{baseline.py} has $R^2=0.040$ (CI 0.002--0.071); it beats the mean baseline by 0.042 h RMSE (CI 0.008--0.075) but is not distinguishable from the progress-report OLS (difference 0.013 h, CI $-0.017$ to 0.043). Relative to the progress report, we therefore expected and found an improvement for weekday sleep loss, but we cannot claim one for weekends.
+\paragraph{Extended features and feature-group ablations.} Adding the six new features raises weekday test $R^2$ from about 0.10 to about 0.19--0.21 for the linear, lasso, and tree models, and cross-validated $R^2$ from 0.054 to 0.140--0.155. Table~\ref{tab:ablations} confirms that lifestyle timing—not bedtime screens—drives this gain: adding the three bedtime screen items to Base-13 barely changes best weekday CV $R^2$ (0.061 vs.\ 0.060), whereas adding the three lifestyle items jumps to 0.154 (matching Extended-19's 0.155), and demographics alone (3 features, CV $R^2=0.044$) beat all 10 screen variables combined (0.037). In single-feature and drop-one CV Ridge ablations, \texttt{dinner\_hour} alone reaches CV $R^2=0.089$ (dropping it costs $-0.062$ out of 0.144), followed by \texttt{nap\_weekday\_hrs} (0.040 alone, $-0.019$ drop) and \texttt{age} (0.037 alone, $-0.017$ drop), while \texttt{screen\_total\_hrs} contributes only 0.014 alone (0.000 drop loss). In \texttt{baseline.py}, gradient boosting has the best weekday CV RMSE (1.240) and test MAE 0.917, a 12\% reduction from the mean baseline's 1.043; OLS and ridge on the extended features are essentially tied with it, and \texttt{track\_b\_analysis.py} further refines this CV RMSE to 1.237 (Table~\ref{tab:trackb_models}). In \texttt{baseline.py}, the weekday gradient boosting model reaches test RMSE 1.261 and $R^2=0.195$ (95\% CI 0.145--0.247), lower than the mean baseline by 0.145 h (CI 0.108--0.189) and lower than the progress-report OLS by 0.070 h (CI 0.031--0.110), so the improvement is statistically clear. The weekend random forest model in \texttt{baseline.py} has $R^2=0.040$ (CI 0.002--0.071); it beats the mean baseline by 0.042 h RMSE (CI 0.008--0.075) but is not distinguishable from the progress-report OLS (difference 0.013 h, CI $-0.017$ to 0.043). Relative to the progress report, we therefore expected and found an improvement for weekday sleep loss, but we cannot claim one for weekends.
 
 % ========================================================================================
 % TRACK A (Muhammad Ullah): 6. Progress (10%)
@@ -328,7 +353,7 @@ The plan in the progress report had four parts, and we followed it as follows:
 \item \textbf{Tree-based models.} Done: Decision Trees, Random Forest, HistGradientBoosting, and XGBoost.
 \item \textbf{Model weekday and weekend separately and study feature importance.} Done: each target has its own tuned models, ablations, and importance analysis.
 \end{enumerate}
-The plan changed in one important way. The TA feedback suggested that the available features may simply be weakly related to sleep loss. Rather than only tuning models, we went back to the literature, added six schedule-related inputs, and ran ablations to test which feature groups matter. This was the single most effective step, and it also revealed that the original premise (screen time predicts sleep loss) is only weakly supported by our data. We also reformulated the project goal, fixed the dataset-limit description, and added the test-set disclosure in response to feedback on the progress report.
+In response to TA feedback that the initial features looked weakly predictive, we pivoted beyond model tuning alone by adding six schedule-related variables and running the subset ablations above. That pivot produced almost all of our weekday gain while showing that screen totals play a secondary role compared to meal and nap schedules; we also updated Section~\ref{sec:dataset} and Section~\ref{sec:eval} with the extended preprocessing details and the progress-report test-set disclosure.
 
 % ========================================================================================
 % TRACK B (Nadeem Elsayed): 7. Error Analysis (20%)
